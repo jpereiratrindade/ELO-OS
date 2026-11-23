@@ -85,3 +85,27 @@ Testes usam dois clientes Qt nativos com credenciais e caches distintos, verific
 mudança automática de página, revogação, persistência e rejeição de relatórios inválidos.
 Portal foi aberto por HTTPS na LAN e conferido em Chromium. Pi físico ainda aguarda
 provisionamento e ensaio; cadastro sem relatório aparece aguardando primeira comunicação.
+
+## Enviar alterações ao Raspberry Pi
+
+No Estúdio, salve as alterações e clique em **Enviar ao Raspberry Pi**. Essa ação
+publica a aplicação selecionada, cria a próxima versão quando necessário e prepara
+as cenas para distribuição, mantendo as publicações anteriores. Não é preciso
+selecionar novamente cada página no painel de distribuição.
+
+O rodapé acompanha cada aparelho: **aguardando recebimento**, **recebido** e
+**em apresentação**. A confirmação vem do relatório de frame do cliente. Em modo
+automático, a sequência nova entra ao terminar o ciclo atual. Sem conexão, o Pi
+continua com a cópia anterior e recebe o envio ao reconectar. A seleção é compartilhada
+com todos os terminais cadastrados; o botão não direciona conteúdo por aparelho.
+
+O servidor requer ImageMagick (`magick`) para preparar cópias JPEG de transporte
+com até 1100 pixels e qualidade 65. Os originais não são alterados. Publicações
+sem variantes recebem cenas ambientais com os textos e imagens dos átomos;
+variantes explícitas continuam fornecendo o texto, mídia e interação da cena.
+O envio validado fica em `state/deliveries/`; `state/selection.json` aponta para
+esse snapshot. Salvar ou publicar outra edição não troca a entrega em andamento.
+Falha na preparação preserva a seleção anterior. Um novo envio usa a edição atual.
+
+Testes: `python3 tests/network/delivery-test.py` e
+`node tests/network/studio-send-test.js`.

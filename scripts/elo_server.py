@@ -10,6 +10,7 @@ from pathlib import Path
 import re
 import secrets
 import ssl
+import socket
 import stat
 import sqlite3
 
@@ -163,6 +164,10 @@ def server(bundle, variants, token, host='127.0.0.1', port=0, panel=None, ingest
                     self.respond(200, encoded(panel.terminals.revoke(self.path.split('/')[3])))
                 elif self.path == '/manage/logout' and method == 'POST':
                     self.respond(200, b'{}', extra_headers=[('Set-Cookie', 'elo_media=; Max-Age=0; Path=/studio/assets/; HttpOnly; SameSite=Strict')])
+                elif self.path == '/manage/send' and method == 'POST':
+                    from elo_content import decode
+                    if size > 1024: raise ValueError('Envio inválido')
+                    self.respond(200, encoded(panel.send(decode(body))))
                 elif self.path == '/manage/selection' and method == 'POST':
                     from elo_content import decode
                     if size > 16384:
@@ -177,7 +182,7 @@ def server(bundle, variants, token, host='127.0.0.1', port=0, panel=None, ingest
                 self.respond(error.status, encoded({'error': error.code}))
             except ValueError as error:
                 import traceback; traceback.print_exc()
-                self.respond(400, encoded({'error': str(error) if self.path.endswith('/power') else 'Operação recusada. Confira publicação, seleção e disponibilidade do Estúdio.'}))
+                self.respond(400, encoded({'error': str(error) if self.path.endswith(('/power', '/send')) else 'Operação recusada. Confira publicação, seleção e disponibilidade do Estúdio.'}))
             except (OSError, UnicodeError):
                 import traceback; traceback.print_exc()
                 self.respond(400, encoded({'error': 'Operação recusada. Confira publicação, seleção e disponibilidade do Estúdio.'}))
@@ -406,7 +411,10 @@ def main():
             raise ValueError('HTTP development mode requires 127.0.0.1 and no TLS options')
         if not insecure and not (args.cert and args.key):
             raise ValueError('HTTPS requires --cert and --key')
-        envelope(args.bundle, args.variant)  # Refuse invalid publication before listening.
+        # Managed servers must remain available to repair an outdated selection.
+        # Terminal requests still validate the complete envelope before serving it.
+        if not args.admin_token_file:
+            envelope(args.bundle, args.variant)
         token = terminal_token(args.token_file, create=True)
         panel = None
         if args.admin_token_file:

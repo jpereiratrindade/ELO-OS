@@ -75,6 +75,9 @@ PYTHONDONTWRITEBYTECODE=1 python3 "$ROOT/tests/recovery/data-image-test.py"
 PYTHONDONTWRITEBYTECODE=1 python3 "$ROOT/tests/network/pi5-tools-test.py"
 
 PYTHONDONTWRITEBYTECODE=1 python3 "$ROOT/tests/network/panel-test.py"
+if command -v magick >/dev/null 2>&1; then
+  PYTHONDONTWRITEBYTECODE=1 python3 "$ROOT/tests/network/delivery-test.py"
+fi
 
 PYTHONDONTWRITEBYTECODE=1 python3 "$ROOT/tests/network/consumable-test.py"
 
@@ -82,6 +85,7 @@ PYTHONDONTWRITEBYTECODE=1 python3 "$ROOT/tests/network/ingest-test.py"
 
 if command -v node >/dev/null 2>&1; then
   node "$ROOT/tests/network/studio-publishing-test.js"
+  node "$ROOT/tests/network/studio-send-test.js"
 fi
 
 PYTHONDONTWRITEBYTECODE=1 python3 "$ROOT/tests/client/terminal-setup-test.py"

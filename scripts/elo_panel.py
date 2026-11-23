@@ -40,13 +40,20 @@ class Panel:
             if not self.selection_file.exists(): return 0
             return decode(self.selection_file.read_bytes()).get('exposure_seconds', 0)
 
+    def presentation_bundle(self):
+        selection = decode(self.selection_file.read_bytes()) if self.selection_file.exists() else {}
+        runtime = selection.get('runtime_bundle')
+        if runtime and (not isinstance(runtime, str) or len(runtime) != 64 or any(c not in '0123456789abcdef' for c in runtime)):
+            raise ValueError('Invalid delivery snapshot')
+        return self.selection_file.parent / 'deliveries' / runtime if runtime else self.bundle
+
     def envelope(self):
         from elo_server import envelope
         with self.lock:
-            return envelope(self.bundle, self.variants(), self.exposure_seconds())
+            return envelope(self.presentation_bundle(), self.variants(), self.exposure_seconds())
 
     def status(self):
-        manifest, files = snapshot(self.bundle)
+        manifest, files = snapshot(self.presentation_bundle())
         variants = records(files, 'variants')
         atoms = records(files, 'atoms') or records(files, 'objects')
         selected = manifest.get('atom_ids', [])
@@ -108,7 +115,7 @@ class Panel:
             variants = value['variants']
             if not isinstance(variants, list) or any(not isinstance(x, str) for x in variants):
                 raise ValueError('Lista de variantes inválida')
-            result = decode(envelope(self.bundle, variants, seconds))
+            result = decode(envelope(self.presentation_bundle(), variants, seconds))
             if result['source']['content_hash'] != value['expected_hash']:
                 raise ValueError('Publicação mudou; atualize a página antes de confirmar')
             self.selection_file.parent.mkdir(parents=True, exist_ok=True)
@@ -116,7 +123,9 @@ class Panel:
             os.close(fd)
             try:
                 with open(name, 'wb') as stream:
-                    stream.write(encoded({'variants': variants, 'exposure_seconds': seconds}))
+                    selection = decode(self.selection_file.read_bytes()) if self.selection_file.exists() else {}
+                    selection.update(variants=variants, exposure_seconds=seconds)
+                    stream.write(encoded(selection))
                     stream.flush()
                     os.fsync(stream.fileno())
                 os.replace(name, self.selection_file)
@@ -124,6 +133,28 @@ class Panel:
             finally:
                 Path(name).unlink(missing_ok=True)
             return result['source']
+
+    def send(self, value):
+        from elo_delivery import prepare_delivery
+        if not isinstance(value, dict) or set(value) != {'expected_hash'}:
+            raise ValueError('Envio inválido')
+        with self.lock:
+            seconds = self.exposure_seconds() or 10
+            bundle, ids, _ = prepare_delivery(self.bundle, self.selection_file.parent / 'deliveries', value['expected_hash'])
+            if snapshot(self.bundle)[0]['content_hash'] != value['expected_hash']:
+                raise ValueError('A publicação mudou durante o envio. Tente novamente.')
+            selection = {'variants': ids, 'exposure_seconds': seconds, 'runtime_bundle': bundle.name,
+                         'source_hash': value['expected_hash']}
+            fd, name = tempfile.mkstemp(prefix='.selection-', dir=self.selection_file.parent)
+            try:
+                with os.fdopen(fd, 'wb') as stream:
+                    stream.write(encoded(selection)); stream.flush(); os.fsync(stream.fileno())
+                os.replace(name, self.selection_file)
+                sync_dir(self.selection_file.parent)
+            finally:
+                Path(name).unlink(missing_ok=True)
+            return {'success': True, 'pages': len(ids), 'sha256': decode(self.envelope())['sha256'],
+                    'message': 'Envio preparado. Aguardando o Raspberry Pi receber e apresentar.'}
 
     def media_cookie(self):
         return hashlib.sha256(b'ELO_MEDIA_SESSION\0' + self.token).hexdigest()

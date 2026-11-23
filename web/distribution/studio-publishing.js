@@ -99,5 +99,60 @@
     return result;
   }
 
-  window.eloStudioPublishing = { publish, nextVersion };
+  let sending = false;
+  let deliveryTimer;
+  let expectedDelivery;
+  function deliveryStatus(text, error = false) {
+    const el = document.getElementById('pi-delivery-status');
+    if (el) { el.textContent = text; el.style.color = error ? '#e76f51' : ''; }
+  }
+  async function distribution(path, options = {}) {
+    const response = await fetch(path, {...options, headers: {
+      'Content-Type': 'application/json', Authorization: `Bearer ${sessionStorage.getItem('eloAdminToken') || ''}`}});
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || 'Não foi possível preparar o envio.');
+    return data;
+  }
+  async function trackDelivery() {
+    try {
+      const terminals = (await distribution('/manage/terminals')).filter(t => t.id !== 'local' && !t.revoked);
+      const labels = terminals.map(t => {
+        if (!t.recent) return `${t.name}: sem contato; envio aguardando conexão`;
+        if (t.presented_sha256 === expectedDelivery) return `${t.name}: em apresentação ✓`;
+        if (t.received_sha256 === expectedDelivery) return `${t.name}: recebido; entra ao terminar o ciclo atual`;
+        return `${t.name}: aguardando recebimento`;
+      });
+      deliveryStatus(labels.join(' · ') || 'Nenhum Raspberry Pi cadastrado. Cadastre o aparelho em Distribuição.');
+    } catch (error) { deliveryStatus(`Envio preparado; confirmação indisponível: ${error.message}`, true); }
+  }
+  async function send(bundleId) {
+    if (sending) throw new Error('Já existe um envio em preparação. Aguarde a confirmação.');
+    sending = true;
+    const button = document.getElementById('btn-publish');
+    if (button) button.disabled = true;
+    clearInterval(deliveryTimer);
+    deliveryStatus('Preparando as cenas salvas para o Raspberry Pi…');
+    try {
+      const result = await publish(bundleId, async plan => nextVersion([plan.version, ...(plan.published_versions || [])]));
+      if (!result.success) { deliveryStatus(result.error || 'Publicação recusada; envio anterior preservado.', true); return result; }
+      deliveryStatus('Publicação pronta. Preparando imagens e sequência para o Raspberry Pi…');
+      const delivery = await distribution('/manage/send', {method: 'POST',
+        body: JSON.stringify({expected_hash: result.content_hash})});
+      expectedDelivery = delivery.sha256;
+      sessionStorage.setItem('eloExpectedDelivery', expectedDelivery);
+      await trackDelivery();
+      deliveryTimer = setInterval(trackDelivery, 5000);
+      return {...result, delivery};
+    } catch (error) { deliveryStatus(`Envio não concluído: ${error.message}`, true); throw error; }
+    finally { sending = false; if (button) button.disabled = false; }
+  }
+  if (typeof document !== 'undefined') document.addEventListener('DOMContentLoaded', () => {
+    expectedDelivery = sessionStorage.getItem('eloExpectedDelivery');
+    if (expectedDelivery && sessionStorage.getItem('eloAdminToken')) {
+      trackDelivery();
+      deliveryTimer = setInterval(trackDelivery, 5000);
+    }
+  });
+  window.eloStudioPublishing = { publish, nextVersion, send };
+
 })();

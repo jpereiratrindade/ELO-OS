@@ -89,7 +89,7 @@ def main():
             if subprocess.run(['openssl', 'x509', '-in', str(certificate), '-noout', option, name],
                               stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode:
                 raise ValueError('Certificate lacks requested name; use --renew-certificate')
-    for name in ('elo_server.py', 'elo_import.py', 'elo_content.py', 'elo_panel.py', 'elo_receipts.py', 'elo_terminals.py', 'elo_control.py', 'elo_telemetry.py', 'elo_ingest.py', 'elo_consumable.py'):
+    for name in ('elo_server.py', 'elo_import.py', 'elo_delivery.py', 'elo_content.py', 'elo_panel.py', 'elo_receipts.py', 'elo_terminals.py', 'elo_control.py', 'elo_telemetry.py', 'elo_ingest.py', 'elo_consumable.py'):
         shutil.copyfile(Path(__file__).parent / name, library / name)
     web = library / 'web'
     shutil.copytree(Path(__file__).resolve().parents[1] / 'web/distribution', web, dirs_exist_ok=True)
@@ -121,9 +121,10 @@ def main():
     html = html.replace('</head>', '<link rel="icon" type="image/svg+xml" href="/elo.svg"><link rel="stylesheet" href="/studio/theme.css"></head>')
     if 'aria-label="Princípios de desenvolvimento"' not in html:
         html = html.replace('</body>', (web / 'principles.html').read_text() + '</body>')
-    html = html.replace('Publicar no Totem', 'Publicar versão ELO').replace('Validar Catálogo (C++)', 'Validar catálogo')
+    html = html.replace('Publicar no Totem', 'Enviar ao Raspberry Pi').replace('Validar Catálogo (C++)', 'Validar catálogo')
     html = html.replace('ESTADO EDITORIAL CONSTITUCIONAL (ELO-ADMIN-001)', 'ESTADO DA PUBLICAÇÃO').replace('ACTIVE (No Totem)', 'PUBLICADA NO ELO')
     html = html.replace('ELO Content Studio · Arquitetura Constitucional ELO-ADMIN-001 & ELO-PUBLISHING-001 · GPL-3.0', 'ELO · Curadoria e distribuição de conteúdo')
+    html = html.replace('</body>', '<p id="pi-delivery-status" role="status" style="position:sticky;bottom:0;padding:16px;background:var(--bg-surface);z-index:20">Salve suas alterações e clique em Enviar ao Raspberry Pi.</p></body>')
     (studio / 'index.html').write_text(versioned_assets(html))
     css = (studio / 'app.css').read_text()
     css = css.replace('.form-hint {\n  font-size: 0.7rem;\n.form-row-3', '.form-hint {\n  font-size: 0.7rem;\n}\n.form-row-3')
