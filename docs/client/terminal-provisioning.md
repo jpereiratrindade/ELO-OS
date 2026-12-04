@@ -44,30 +44,51 @@ O lançador `scripts/elo-ambient.py` consulta a inatividade global do Mutter e f
 o cliente também quando o GNOME ativa o bloqueio. Não altera nem inibe bloqueio,
 senha, suspensão ou desligamento do monitor. A apresentação cobre um monitor.
 
-Depois de provisionar o PC, compile com Qt Multimedia e instale:
+Depois de provisionar o PC, um único script compila, instala e ativa o modo:
 
 ```bash
-toolbox run -c elo-os cmake -S package/elo-client/src -B build/client-ambient-toolbox \
-  -G Ninja -DELO_ENABLE_MULTIMEDIA=ON -DELO_BUILD_TESTS=ON -DCMAKE_BUILD_TYPE=Release
-toolbox run -c elo-os cmake --build build/client-ambient-toolbox --target elo-client --parallel 4
-python3 scripts/install-ambient.py --binary build/client-ambient-toolbox/elo-client \
-  --toolbox elo-os --idle-seconds 300
+./scripts/elo-ambient.py install --toolbox elo-os
 ```
 
-O instalador copia o cliente e o lançador para `~/.local/share/elo-ambient`,
-desabilita o início automático do totem permanente e habilita `elo-ambient.service`
-na sessão gráfica. Configuração, credencial e cache são os do PC já provisionado.
-Sem Toolbox, omita `--toolbox`; Python do ambiente precisa de PyGObject e o cliente
-precisa das bibliotecas Qt. O lançador não abre outra apresentação enquanto o serviço
+Em instalação nativa com dependências Qt Multimedia, omita `--toolbox`. Na bancada
+Silverblue, o script reutiliza a Toolbox registrada nas configurações. Python do
+ambiente de execução precisa de PyGObject. `--binary /caminho/elo-client` permite
+instalar um binário previamente compilado. `install-ambient.py` permanece como
+entrada compatível para comandos antigos.
+
+Depois, abra **Configurações ELO** no menu de aplicativos. A própria aplicação
+permite ajustar os minutos e usar **Ativar / aplicar** ou **Desativar**. No cliente
+normal, o botão **Proteção de tela** abre esses mesmos controles. Ao configurar
+pelo cliente manual, use **Encerrar ELO** para liberar a apresentação por inatividade.
+Fechar a janela de configurações não desativa o modo ambiente.
+
+O mesmo script também controla a instalação sem recompilar:
+
+```bash
+./scripts/elo-ambient.py enable --idle-seconds 120
+./scripts/elo-ambient.py disable
+./scripts/elo-ambient.py status
+```
+
+`status` retorna JSON com instalação, tempo, Toolbox, ativação na sessão e serviço
+ativo. Depois de instalado, os mesmos comandos estão disponíveis em
+`~/.local/share/elo-ambient/elo-ambient.py` usando `/usr/bin/python3`.
+
+O instalador copia o cliente e o script para `~/.local/share/elo-ambient`, salva
+as preferências em `settings.json`, desabilita o início automático do totem permanente
+e habilita `elo-ambient.service` na sessão gráfica. Configuração, credencial e cache
+são os do PC já provisionado. Ativar o modo ambiente mantém um cliente manual aberto
+até o usuário encerrá-lo. O lançador não abre outra apresentação enquanto o serviço
 manual `elo-client.service` estiver ativo. Falha ou saída durante a mesma inatividade
 só permite nova tentativa depois de atividade do usuário.
 
+Para voltar ao totem permanente:
+
 ```bash
-systemctl --user disable --now elo-ambient.service  # desativar modo ambiente
-systemctl --user enable --now elo-client.service   # voltar ao totem permanente
+./scripts/elo-ambient.py disable
+systemctl --user enable --now elo-client.service
 ```
 
-Para mudar o tempo, reexecute o instalador com outro `--idle-seconds`.
 O bloqueio ou apagamento da tela pelo GNOME pode interromper ou impedir a apresentação;
 esta implementação não substitui a tela bloqueada. Se o usuário já estava inativo ao
 ativar o serviço, a apresentação pode começar imediatamente.

@@ -20,23 +20,96 @@ Window {
     Rectangle {
         id: desktopPanel
         objectName: "desktopPanel"
+        property bool settingsOnly: typeof desktopSettingsOpen !== "undefined" && desktopSettingsOpen
+        property bool expanded: settingsOnly
+        property int selectedMinutes: 5
         visible: typeof desktopControls !== "undefined" && desktopControls.available
         z: 100
         anchors.right: parent.right
         anchors.bottom: parent.bottom
         anchors.margins: 12
         width: 328
-        height: desktopError.text.length ? 126 : 64
+        height: (expanded ? (settingsOnly ? 336 : 392) : 120) + (desktopError.text.length ? 80 : 0)
         color: Theme.background
         radius: 8
         border.color: Theme.line
         Row {
+            visible: !desktopPanel.settingsOnly
             anchors.top: parent.top
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.topMargin: 8
             spacing: 8
             LocalButton { label: "Reiniciar ELO"; onActivated: desktopControls.restart() }
             LocalButton { label: "Encerrar ELO"; onActivated: desktopControls.stop() }
+        }
+        LocalButton {
+            visible: !desktopPanel.settingsOnly && typeof desktopControls !== "undefined" && desktopControls.ambientInstalled
+            x: 8
+            y: 64
+            width: 312
+            label: desktopPanel.expanded ? "Ocultar configurações" : "Proteção de tela"
+            onActivated: desktopPanel.expanded = !desktopPanel.expanded
+        }
+        Connections {
+            target: typeof desktopControls === "undefined" ? null : desktopControls
+            function onChanged() { desktopPanel.selectedMinutes = Math.max(1, Math.ceil(desktopControls.idleSeconds / 60)) }
+        }
+        Column {
+            visible: desktopPanel.expanded
+            x: 8
+            y: desktopPanel.settingsOnly ? 8 : 120
+            width: 312
+            spacing: 8
+            Text {
+                text: "Proteção de tela ELO"
+                font.family: window.uiFont
+                font.pixelSize: 20
+                color: Theme.navy
+            }
+            Text {
+                objectName: "ambientStatus"
+                text: typeof desktopControls === "undefined" ? "" : desktopControls.busy ? "Aplicando…" : desktopControls.ambientEnabled ? "Ativada" : "Desativada"
+                color: Theme.navy
+                font.family: window.uiFont
+            }
+            Text {
+                text: "Iniciar após " + desktopPanel.selectedMinutes + " min sem uso"
+                color: Theme.navy
+                font.family: window.uiFont
+            }
+            Row {
+                spacing: 8
+                LocalButton { label: "− 1 min"; enabled: desktopPanel.selectedMinutes > 1; onActivated: desktopPanel.selectedMinutes-- }
+                LocalButton { label: "+ 1 min"; enabled: desktopPanel.selectedMinutes < 1440; onActivated: desktopPanel.selectedMinutes++ }
+            }
+            Row {
+                spacing: 8
+                LocalButton {
+                    objectName: "ambientEnable"
+                    label: "Ativar / aplicar"
+                    enabled: typeof desktopControls !== "undefined" && !desktopControls.busy
+                    onActivated: desktopControls.configureAmbient(true, desktopPanel.selectedMinutes * 60)
+                }
+                LocalButton {
+                    objectName: "ambientDisable"
+                    label: "Desativar"
+                    enabled: typeof desktopControls !== "undefined" && !desktopControls.busy
+                    onActivated: desktopControls.configureAmbient(false, desktopPanel.selectedMinutes * 60)
+                }
+            }
+            Text {
+                width: 312
+                text: "Sem som. Sai ao usar mouse ou teclado. Mantém o bloqueio de tela. Encerre o ELO manual para iniciar a espera."
+                wrapMode: Text.WordWrap
+                color: Theme.navy
+                font.family: window.uiFont
+            }
+            LocalButton {
+                visible: desktopPanel.settingsOnly
+                width: 312
+                label: "Fechar configurações"
+                onActivated: window.close()
+            }
         }
         Text {
             id: desktopError

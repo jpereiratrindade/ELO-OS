@@ -3,6 +3,7 @@
 import importlib.util
 from pathlib import Path
 import unittest
+import tempfile
 from unittest.mock import MagicMock, patch
 
 spec = importlib.util.spec_from_file_location('ambient', Path(__file__).resolve().parents[2] / 'scripts/elo-ambient.py')
@@ -11,6 +12,30 @@ spec.loader.exec_module(module)
 
 
 class AmbientTest(unittest.TestCase):
+    def test_settings_preserve_toolbox_when_time_changes(self):
+        with tempfile.TemporaryDirectory() as temporary, patch.object(Path, 'home', return_value=Path(temporary)), patch.object(module, 'systemctl'):
+            module.library().mkdir(parents=True)
+            (module.library() / 'elo-client').touch()
+            module.write_unit({'idle_seconds': 300, 'toolbox': 'elo-os'})
+            module.enable(120)
+            self.assertEqual(module.settings(), {'idle_seconds': 120, 'toolbox': 'elo-os'})
+            unit = (Path(temporary) / '.config/systemd/user/elo-ambient.service').read_text()
+            self.assertIn('"--container" "elo-os"', unit)
+            self.assertIn('"run"', unit)
+            self.assertIn('"--idle-seconds" "120"', unit)
+
+    def test_enable_requires_installation(self):
+        with tempfile.TemporaryDirectory() as temporary, patch.object(Path, 'home', return_value=Path(temporary)), patch.object(module, 'systemctl') as command:
+            with self.assertRaises(ValueError):
+                module.enable(120)
+            command.assert_not_called()
+
+    def test_cli_rejects_invalid_interval_before_modifying_service(self):
+        with patch.object(module, 'systemctl') as command:
+            with self.assertRaises(SystemExit):
+                module.main(['enable', '--idle-seconds', '0'])
+            command.assert_not_called()
+
     def controller(self, idle=301000, locked=False):
         controller = module.Ambient.__new__(module.Ambient)
         controller.threshold = 300000

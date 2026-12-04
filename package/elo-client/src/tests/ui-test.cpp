@@ -27,10 +27,59 @@ class PreviewProperties : public QQmlPropertyMap {
   PreviewProperties() : QQmlPropertyMap(this, nullptr) {}
 };
 
+class AmbientSettingsStub : public QObject {
+  Q_OBJECT
+  Q_PROPERTY(bool available MEMBER available CONSTANT)
+  Q_PROPERTY(bool ambientInstalled MEMBER available CONSTANT)
+  Q_PROPERTY(bool ambientEnabled MEMBER enabled NOTIFY changed)
+  Q_PROPERTY(int idleSeconds MEMBER seconds NOTIFY changed)
+  Q_PROPERTY(bool busy MEMBER busy CONSTANT)
+  Q_PROPERTY(QString error MEMBER error CONSTANT)
+public:
+  bool available = true, enabled = false, busy = false;
+  int seconds = 300;
+  QString error;
+  Q_INVOKABLE void configureAmbient(bool value, int interval) {
+    enabled = value; seconds = interval; emit changed();
+  }
+signals:
+  void changed();
+};
+
 class UiTest : public QObject {
   Q_OBJECT
  private slots:
   void initTestCase() { registerMediaTypes(); }
+  void ambientSettingsApplyAndDisable() {
+    ClientModel model;
+    model.start();
+    AmbientSettingsStub controls;
+    QQmlApplicationEngine engine;
+    engine.rootContext()->setContextProperty("clientModel", &model);
+    engine.rootContext()->setContextProperty("desktopControls", &controls);
+    engine.rootContext()->setContextProperty("desktopSettingsOpen", true);
+    engine.rootContext()->setContextProperty("ambientMode", false);
+    engine.load(QUrl("qrc:/Main.qml"));
+    QVERIFY(!engine.rootObjects().isEmpty());
+    auto* window = qobject_cast<QQuickWindow*>(engine.rootObjects().first());
+    auto* panel = window->findChild<QQuickItem*>("desktopPanel");
+    auto* activate = window->findChild<QQuickItem*>("ambientEnable");
+    auto* disable = window->findChild<QQuickItem*>("ambientDisable");
+    QVERIFY(panel && activate && disable);
+    QVERIFY(panel->isVisible());
+    QVERIFY(panel->property("expanded").toBool());
+    panel->setProperty("selectedMinutes", 2);
+    QVERIFY(QMetaObject::invokeMethod(activate, "activated"));
+    QVERIFY(controls.enabled);
+    QCOMPARE(controls.seconds, 120);
+    QVERIFY(QMetaObject::invokeMethod(disable, "activated"));
+    QVERIFY(!controls.enabled);
+    const auto capture = qEnvironmentVariable("ELO_SETTINGS_CAPTURE");
+    if (!capture.isEmpty()) {
+      QTest::qWait(100);
+      QVERIFY(window->grabWindow().save(capture));
+    }
+  }
   void ambientPresentationIsSilent() {
     ClientModel model;
     model.start();

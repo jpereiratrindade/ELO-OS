@@ -52,6 +52,7 @@ int main(int argc, char* argv[]) {
   parser.addHelpOption();
   parser.addOption({"fullscreen", "Present in fullscreen."});
   parser.addOption({"ambient", "Silent fullscreen presentation; exit on user input."});
+  parser.addOption({"settings", "Open desktop ambient settings."});
   parser.addOption({"exit-on-escape", "Allow Escape to quit a local bench session."});
   parser.addOption({"content-dir", "Read explicitly activated local content.", "directory"});
   parser.addOption({"health-file", "Publish local presentation health for the supervisor.", "file"});
@@ -67,7 +68,7 @@ int main(int argc, char* argv[]) {
   parser.addOption({"attention-playback", "Pause exposure and audiovisual playback while nobody faces an operational camera."});
   parser.process(app);
   const bool ambient = parser.isSet("ambient");
-  if (ambient) qunsetenv("ELO_DESKTOP_CONTROLS");
+  if (ambient) qputenv("ELO_DESKTOP_CONTROLS", "0");
 #ifndef ELO_HAS_VISION
   if (parser.isSet("camera") || parser.isSet("recognizer-model") || parser.isSet("recognition-store") || parser.isSet("attention-playback")) {
     qCritical() << "Build with ELO_ENABLE_VISION to enable local camera perception"; return 2;
@@ -117,6 +118,7 @@ int main(int argc, char* argv[]) {
   engine.rootContext()->setContextProperty("desktopControls", &desktopControls);
   engine.rootContext()->setContextProperty("clientModel", &model);
   engine.rootContext()->setContextProperty("ambientMode", ambient);
+  engine.rootContext()->setContextProperty("desktopSettingsOpen", parser.isSet("settings"));
 #ifdef ELO_HAS_VISION
   PerceptionModel perception(parser.value("camera"), parser.value("detector-model"), parser.value("recognizer-model"), parser.value("recognition-store"));
   auto* cameraPreview = new CameraImageProvider;
