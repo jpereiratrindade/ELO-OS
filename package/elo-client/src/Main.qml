@@ -17,6 +17,39 @@ Window {
     title: "ELO — experiências"
     property bool contentReady: (!pageImage.visible || pageImage.status === Image.Ready) && mediaPlayer.ready
 
+    Rectangle {
+        id: desktopPanel
+        objectName: "desktopPanel"
+        visible: typeof desktopControls !== "undefined" && desktopControls.available
+        z: 100
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
+        anchors.margins: 12
+        width: 328
+        height: desktopError.text.length ? 126 : 64
+        color: Theme.background
+        radius: 8
+        border.color: Theme.line
+        Row {
+            anchors.top: parent.top
+            anchors.horizontalCenter: parent.horizontalCenter
+            anchors.topMargin: 8
+            spacing: 8
+            LocalButton { label: "Reiniciar ELO"; onActivated: desktopControls.restart() }
+            LocalButton { label: "Encerrar ELO"; onActivated: desktopControls.stop() }
+        }
+        Text {
+            id: desktopError
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.bottom: parent.bottom
+            anchors.margins: 8
+            text: typeof desktopControls !== "undefined" ? desktopControls.error : ""
+            wrapMode: Text.WordWrap
+            color: Theme.navy
+        }
+    }
+
     Connections {
         target: window
         function onContentReadyChanged() { Qt.callLater(experience.scheduleScroll) }
@@ -199,6 +232,7 @@ Window {
                 }
                 MediaSurface {
                     id: mediaPlayer
+                    muted: typeof ambientMode !== "undefined" && ambientMode
                     objectName: "mediaPlayer"
                     property string playbackKey: clientModel.exposureCycle + "|" + clientModel.pageNumber + "|" + clientModel.mediaSource
                     onPlaybackKeyChanged: Qt.callLater(function() { mediaPlayer.restart() })
@@ -290,7 +324,7 @@ Window {
             anchors.bottom: footer.top
             anchors.bottomMargin: visible ? 8 : 0
             spacing: 8
-            visible: clientModel.mediaSource.length > 0 || (window.perception && window.perception.operational && window.perception.recognitionAvailable)
+            visible: !(typeof ambientMode !== "undefined" && ambientMode) && (clientModel.mediaSource.length > 0 || (window.perception && window.perception.operational && window.perception.recognitionAvailable))
             LocalButton {
                 visible: clientModel.mediaSource.length > 0
                 label: mediaPlayer.muted ? "Ativar som" : "Silenciar"

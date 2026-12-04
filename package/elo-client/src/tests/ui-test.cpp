@@ -31,6 +31,18 @@ class UiTest : public QObject {
   Q_OBJECT
  private slots:
   void initTestCase() { registerMediaTypes(); }
+  void ambientPresentationIsSilent() {
+    ClientModel model;
+    model.start();
+    QQmlApplicationEngine engine;
+    engine.rootContext()->setContextProperty("clientModel", &model);
+    engine.rootContext()->setContextProperty("ambientMode", true);
+    engine.load(QUrl("qrc:/Main.qml"));
+    QVERIFY(!engine.rootObjects().isEmpty());
+    auto* player = engine.rootObjects().first()->findChild<MediaSurface*>("mediaPlayer");
+    QVERIFY(player);
+    QVERIFY(player->muted());
+  }
   void cameraPreviewStatesAndFrames() {
     struct Catalog : elo::ContentCatalog {
       elo::LoadResult load() override {

@@ -134,7 +134,8 @@ def provision(platform, destination, server, credential, ca=None, seed=None, bin
 
         launch = ['#!/bin/sh', 'set -eu']
         for key, value in {'ELO_TERMINAL_CONFIG': config, 'ELO_CONTENT_DIR': cache,
-                           'ELO_CLIENT_BIN': library / 'elo-client', 'QT_QUICK_BACKEND': 'software'}.items():
+                           'ELO_CLIENT_BIN': library / 'elo-client', 'QT_QUICK_BACKEND': 'software',
+                           'ELO_DESKTOP_CONTROLS': '1'}.items():
             launch.append(f'export {key}={shlex.quote(str(value))}')
         launch += ['export ELO_RUNTIME_DIR="${XDG_RUNTIME_DIR:?Graphical session required}/elo-terminal"',
                    'exec ' + shlex.quote(str(library / 'elo-client-supervisor')) + ' ' + shlex.quote(str(library / 'elo-terminal'))]

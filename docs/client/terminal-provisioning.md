@@ -24,11 +24,53 @@ e na sessão gráfica; serviço pode ser iniciado/parado pelos comandos abaixo.
 ```bash
 systemctl --user start elo-client.service
 systemctl --user stop elo-client.service
+systemctl --user restart elo-client.service
 systemctl --user disable --now elo-client.service
 ```
 
+No PC, os botões **Encerrar ELO** e **Reiniciar ELO** controlam esse serviço.
+Encerrar mantém o cliente parado até abri-lo novamente pelo lançador ou na próxima
+sessão gráfica. Os botões não desligam nem reiniciam o computador. Evite encerrar
+apenas o processo `elo-client`: o supervisor o inicia novamente.
+
 Reexecute instalador depois de compilar nova versão para atualizar binário instalado.
 Não execute simultaneamente cliente manual usando mesma identidade operacional.
+
+### Modo ambiente no PC GNOME/Wayland
+
+Como alternativa ao totem permanente, `elo-client --ambient` abre em tela cheia,
+sem som, e encerra ao receber movimento do mouse, clique, tecla, toque ou rolagem.
+O lançador `scripts/elo-ambient.py` consulta a inatividade global do Mutter e fecha
+o cliente também quando o GNOME ativa o bloqueio. Não altera nem inibe bloqueio,
+senha, suspensão ou desligamento do monitor. A apresentação cobre um monitor.
+
+Depois de provisionar o PC, compile com Qt Multimedia e instale:
+
+```bash
+toolbox run -c elo-os cmake -S package/elo-client/src -B build/client-ambient-toolbox \
+  -G Ninja -DELO_ENABLE_MULTIMEDIA=ON -DELO_BUILD_TESTS=ON -DCMAKE_BUILD_TYPE=Release
+toolbox run -c elo-os cmake --build build/client-ambient-toolbox --target elo-client --parallel 4
+python3 scripts/install-ambient.py --binary build/client-ambient-toolbox/elo-client \
+  --toolbox elo-os --idle-seconds 300
+```
+
+O instalador copia o cliente e o lançador para `~/.local/share/elo-ambient`,
+desabilita o início automático do totem permanente e habilita `elo-ambient.service`
+na sessão gráfica. Configuração, credencial e cache são os do PC já provisionado.
+Sem Toolbox, omita `--toolbox`; Python do ambiente precisa de PyGObject e o cliente
+precisa das bibliotecas Qt. O lançador não abre outra apresentação enquanto o serviço
+manual `elo-client.service` estiver ativo. Falha ou saída durante a mesma inatividade
+só permite nova tentativa depois de atividade do usuário.
+
+```bash
+systemctl --user disable --now elo-ambient.service  # desativar modo ambiente
+systemctl --user enable --now elo-client.service   # voltar ao totem permanente
+```
+
+Para mudar o tempo, reexecute o instalador com outro `--idle-seconds`.
+O bloqueio ou apagamento da tela pelo GNOME pode interromper ou impedir a apresentação;
+esta implementação não substitui a tela bloqueada. Se o usuário já estava inativo ao
+ativar o serviço, a apresentação pode começar imediatamente.
 
 ## Raspberry Pi 5
 

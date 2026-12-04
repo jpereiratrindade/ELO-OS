@@ -3,6 +3,7 @@
 #include "ClientModel.hpp"
 #include "QtAdapters.hpp"
 #include "ContentSync.hpp"
+#include "DesktopControls.hpp"
 #include <memory>
 #ifdef ELO_HAS_VISION
 #include "perception/PerceptionModel.hpp"
@@ -22,6 +23,23 @@
 #include <QShortcut>
 #include <QCursor>
 #include <QKeySequence>
+#include <QEvent>
+
+class AmbientInputFilter : public QObject {
+public:
+  bool eventFilter(QObject*, QEvent* event) override {
+    switch (event->type()) {
+      case QEvent::KeyPress:
+      case QEvent::MouseButtonPress:
+      case QEvent::MouseMove:
+      case QEvent::Wheel:
+      case QEvent::TouchBegin:
+        QCoreApplication::quit();
+        return true;
+      default: return false;
+    }
+  }
+};
 
 static_assert(QT_FEATURE_qml_network == 1,
               "ELO requires Qt QML network support to present embedded image URLs");
@@ -33,6 +51,7 @@ int main(int argc, char* argv[]) {
   QCommandLineParser parser;
   parser.addHelpOption();
   parser.addOption({"fullscreen", "Present in fullscreen."});
+  parser.addOption({"ambient", "Silent fullscreen presentation; exit on user input."});
   parser.addOption({"exit-on-escape", "Allow Escape to quit a local bench session."});
   parser.addOption({"content-dir", "Read explicitly activated local content.", "directory"});
   parser.addOption({"health-file", "Publish local presentation health for the supervisor.", "file"});
@@ -47,6 +66,8 @@ int main(int argc, char* argv[]) {
   parser.addOption({"recognition-store", "Absolute private file for optional local visit profiles.", "file"});
   parser.addOption({"attention-playback", "Pause exposure and audiovisual playback while nobody faces an operational camera."});
   parser.process(app);
+  const bool ambient = parser.isSet("ambient");
+  if (ambient) qunsetenv("ELO_DESKTOP_CONTROLS");
 #ifndef ELO_HAS_VISION
   if (parser.isSet("camera") || parser.isSet("recognizer-model") || parser.isSet("recognition-store") || parser.isSet("attention-playback")) {
     qCritical() << "Build with ELO_ENABLE_VISION to enable local camera perception"; return 2;
@@ -77,8 +98,9 @@ int main(int argc, char* argv[]) {
   ClientModel model(nullptr, parser.isSet("content-dir") ? &catalog : nullptr, &diagnostics);
   bool cursor_hidden = false;
   QObject::connect(&model, &ClientModel::changed, &app, [&model, &cursor_hidden] {
-    if (model.autoplay() == cursor_hidden) return;
-    cursor_hidden = model.autoplay();
+    const bool hide = model.autoplay() && qEnvironmentVariable("ELO_DESKTOP_CONTROLS") != "1";
+    if (hide == cursor_hidden) return;
+    cursor_hidden = hide;
     if (cursor_hidden) QGuiApplication::setOverrideCursor(QCursor(Qt::BlankCursor));
     else QGuiApplication::restoreOverrideCursor();
   });
@@ -91,7 +113,10 @@ int main(int argc, char* argv[]) {
   }
   registerMediaTypes();
   QQmlApplicationEngine engine;
+  DesktopControls desktopControls;
+  engine.rootContext()->setContextProperty("desktopControls", &desktopControls);
   engine.rootContext()->setContextProperty("clientModel", &model);
+  engine.rootContext()->setContextProperty("ambientMode", ambient);
 #ifdef ELO_HAS_VISION
   PerceptionModel perception(parser.value("camera"), parser.value("detector-model"), parser.value("recognizer-model"), parser.value("recognition-store"));
   auto* cameraPreview = new CameraImageProvider;
@@ -126,7 +151,12 @@ int main(int argc, char* argv[]) {
 #ifdef ELO_HAS_VISION
   perception.start();
 #endif
-  if (parser.isSet("fullscreen")) {
+  AmbientInputFilter ambientInput;
+  if (ambient) {
+    QGuiApplication::setOverrideCursor(QCursor(Qt::BlankCursor));
+    app.installEventFilter(&ambientInput);
+  }
+  if (parser.isSet("fullscreen") || ambient) {
     window->showFullScreen();
   }
   return app.exec();
