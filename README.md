@@ -213,3 +213,8 @@ O código próprio do ELO/OS é licenciado sob **GPL-3.0-only**, conforme decis�
 [Significado e símbolos das premissas](docs/sister-principles/README.md).
 
 Experiência opcional: [áudio, vídeo offline e percepção facial local](docs/client/audiovisual-perception.md).
+
+Perfil `pi5-client-hdmi` acrescenta vídeo/narração com Qt Multimedia/FFmpeg,
+saída HDMI e carregamento ordenado de VC4. Uso: `PROFILE=pi5-client-hdmi ./scripts/build.sh`.
+Validado incrementalmente no Pi físico; imagem microSD completa pendente.
+Veja [evidência HDMI](docs/evidence/IMAGE-CAPTION-LAYOUT-20261208.md).

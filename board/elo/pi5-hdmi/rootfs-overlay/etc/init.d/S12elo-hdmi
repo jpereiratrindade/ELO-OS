@@ -1,0 +1,10 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-only
+# DDC must be available before VC4 replaces the firmware framebuffer.
+case "${1:-}" in
+    start)
+        modprobe i2c_brcmstb && modprobe snd_soc_hdmi_codec && modprobe vc4
+        ;;
+    stop) : ;; # Keep console and HDMI available during shutdown.
+    *) echo "Usage: $0 {start|stop}" >&2; exit 2 ;;
+esac

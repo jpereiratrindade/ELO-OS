@@ -112,3 +112,22 @@ Wi-Fi solicita respostas DHCP por broadcast, envia hostname e tenta novamente ap
 três segundos quando não recebe concessão. Associação ao AP não garante endereço IP:
 `wpa_state=COMPLETED` e IPv4 devem ser conferidos separadamente em `elo-diagnose`.
 Restrições da rede de visitantes não podem ser removidas pelo cliente.
+
+## Pi 5 com HDMI (2026-12-08)
+
+Wi-Fi físico: `10.163.4.221`. Perfil `pi5-client-hdmi` carrega
+`i2c_brcmstb`, `snd_soc_hdmi_codec`, `vc4`, nesta ordem; não aplica blacklist
+VC4. Esse procedimento validado substitui a restrição dos ensaios antigos
+somente para o perfil HDMI. Não remover blacklist isoladamente em instalações
+antigas: usar ensaio protegido `scripts/pi5-hdmi-trial.sh`, instalado como
+`/usr/sbin/elo-hdmi-trial`, com chamada `boot` por init S08 antes do ensaio.
+Comandos `arm`, reboot, `load`, `commit` exigem acompanhamento remoto; watchdog
+restaura boot se não houver confirmação. Serviço S12 substitui modules-load
+após implantação definitiva, evitando carregamento duplicado.
+
+Serviço S49 seleciona HDMI conectado e inicia PulseAudio privado antes do ELO.
+Verificar `/proc/asound/cards`, `/run/elo-audio/audio.log`,
+`/proc/asound/card1/pcm0p/sub0/status` (placa física atual) e
+`/run/elo-client/health`. Rollback da atualização incremental no aparelho:
+`/var/lib/elo-hdmi-runtime-install/rollback.sh`; também restaura cache anterior.
+Ver [evidências e limites](../evidence/IMAGE-CAPTION-LAYOUT-20261208.md).

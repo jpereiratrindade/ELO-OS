@@ -1,0 +1,55 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-only
+# Dedicated root kiosk: private local socket only, no TCP or user-session daemon.
+set -eu
+runtime=/run/elo-audio
+case "${1:-}" in
+    start)
+        if [ -s "$runtime/pid" ] && kill -0 "$(cat "$runtime/pid")" 2>/dev/null; then exit 0; fi
+        mkdir -p "$runtime"
+        chmod 700 "$runtime"
+        card=
+        for candidate in /proc/asound/card[0-9]*/id; do
+            [ -f "$candidate" ] || continue
+            name=$(cat "$candidate")
+            case "$name" in vc4hdmi0) port=1 ;; vc4hdmi1) port=2 ;; *) continue ;; esac
+            for status in /sys/class/drm/card*-HDMI-A-"$port"/status; do
+                if [ -f "$status" ] && [ "$(cat "$status")" = connected ]; then card=$name; break; fi
+            done
+            [ -z "$card" ] || break
+        done
+        [ -n "$card" ] || { echo 'ELO: HDMI audio connector not detected' >&2; exit 1; }
+        cat > "$runtime/daemon.pa" <<EOF
+.fail
+load-module module-native-protocol-unix socket=$runtime/native auth-anonymous=1
+load-module module-alsa-sink device=hdmi:CARD=$card,DEV=0 sink_name=elo_hdmi channels=2 rate=48000
+set-default-sink elo_hdmi
+EOF
+        rm -f "$runtime/native"
+        export PULSE_RUNTIME_PATH="$runtime"
+        /usr/bin/pulseaudio --daemonize=no --use-pid-file=no --exit-idle-time=-1 \
+            --disable-shm --disallow-exit --disallow-module-loading \
+            --log-target=file:"$runtime/audio.log" -n -F "$runtime/daemon.pa" > "$runtime/process.log" 2>&1 < /dev/null &
+        echo $! > "$runtime/pid"
+        for attempt in 1 2 3 4 5; do
+            [ ! -S "$runtime/native" ] || exit 0
+            kill -0 "$(cat "$runtime/pid")" 2>/dev/null || { cat "$runtime/audio.log" >&2; exit 1; }
+            sleep 1
+        done
+        echo 'ELO: HDMI audio socket did not start' >&2
+        exit 1
+        ;;
+    stop)
+        [ -s "$runtime/pid" ] || exit 0
+        pid=$(cat "$runtime/pid")
+        kill -TERM "$pid" 2>/dev/null || true
+        for attempt in 1 2 3 4 5; do
+            if ! kill -0 "$pid" 2>/dev/null; then rm -f "$runtime/pid"; exit 0; fi
+            sleep 1
+        done
+        echo 'ELO: audio daemon did not stop' >&2
+        exit 1
+        ;;
+    restart) "$0" stop; "$0" start ;;
+    *) echo "Usage: $0 {start|stop|restart}" >&2; exit 2 ;;
+esac

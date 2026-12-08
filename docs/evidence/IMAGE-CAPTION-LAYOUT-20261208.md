@@ -1,5 +1,39 @@
 # Imagem principal e legenda — 2026-12-08
 
+## HDMI e multimídia no Pi 5 físico
+
+Limitação de áudio/vídeo da instalação inicial resolvida. Pi Wi-Fi
+`10.163.4.221`: Qt Multimedia 6.11.2/FFmpeg 6.1.5 e cliente ARM64 compilados
+com multimídia, sem visão. Dependências verificadas antes da ativação.
+
+VC4 precisa de `i2c_brcmstb` e `snd_soc_hdmi_codec` carregados antes de `vc4`.
+Ensaio protegido por watchdog físico e restauração automática permitiu remover
+`module_blacklist=vc4` do boot. HDMI-A-2 conectado usa ALSA `vc4hdmi1`.
+Novo perfil `pi5-client-hdmi` registra firmware, módulos e serviços separados;
+perfil básico permanece disponível. Qt Quick continua renderizando por CPU.
+
+PulseAudio dedicado publica somente socket Unix em `/run/elo-audio`, diretório
+0700. Serviço seleciona conector HDMI conectado; launcher exporta PULSE_SERVER
+somente quando esse socket existe. Sem serviço TCP. Reprodução H.264/AAC real
+ativou `elo-video-arvore`; erro anterior HTTP 409 deixou de ocorrer.
+
+Usuário confirmou som pela tela/TV: “Tudo certo, perfeito”. Reinicialização
+posterior validou inicialização automática: PID 284 permaneceu READY_LOCAL,
+sequência avançou 1043→1425, HDMI PCM RUNNING e hw_ptr 2768096→3653120.
+Captura física `build/pi5-hdmi-av-physical.png` inspecionada: imagem inteira,
+legenda centralizada e botão Silenciar. Narração preserva velocidade original.
+
+Instalação incremental preservou rollback em `/var/lib/elo-hdmi-runtime-install`:
+binários anteriores, lista de arquivos criados, cache anterior e `rollback.sh`.
+Backup de boot em `/var/lib/elo-hdmi-trial/cmdline.before`. Scripts de ensaio
+não integram boot de novas imagens. Bibliotecas, cliente e Kconfig compilados/
+validados; imagem microSD completa deste novo perfil ainda não foi construída.
+Na primeira ativação da publicação houve dois reinícios por presentation-stalled;
+com cache ativo, reprodução estabilizou e reinício final voltou sem esse erro.
+Não equivale a ensaio prolongado ou repetidos cortes de energia.
+Regressão local: terminal-setup 9/9, audiovisual-launcher 5/5, sintaxe dos
+launchers/serviços e `git diff --check` aprovados.
+
 ## Instalação no Pi 5 físico
 
 Pi encontrado no Wi-Fi em `10.163.4.221`, com chave SSH previamente conhecida,
@@ -23,7 +57,7 @@ legenda centralizada em cinza escuro, título de interface oculto e leitura por
 frases. Fonte de 32 px e fator de avanço `1.1` integram o mesmo QML dos PCs.
 Textos incorporados à própria imagem permanecem parte do arquivo publicado.
 
-Limitação ainda aberta: Pi não tem Qt Multimedia nem saída de áudio detectada.
+Limitação na etapa inicial (resolvida acima): Pi não tinha Qt Multimedia nem saída de áudio detectada.
 Publicação audiovisual atual do servidor retorna HTTP 409
 `content_capability_required`; cache anterior `elo-carbono-arvore` é preservado
 e continua apresentando. Isso não é falha de conectividade Wi-Fi. Áudio/vídeo,
