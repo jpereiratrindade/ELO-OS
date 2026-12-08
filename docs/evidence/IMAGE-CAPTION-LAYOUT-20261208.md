@@ -1,5 +1,30 @@
 # Imagem principal e legenda — 2026-12-08
 
+## Ajuste final: sem título e legenda de 32 px
+
+Título oculto na reprodução automática de imagem/vídeo, incluindo a publicação
+“Estimativa de estoque de carbono em árvore”. Metadado do título permanece no
+conteúdo; leitura manual continua exibindo títulos.
+
+Legenda limitada a 32 px em tela grande, adaptável até 24 px em telas menores,
+com área para duas linhas. Imagem ampliada e controles de totem preservados.
+A divisão das frases força o cálculo do layout do texto e considera a altura
+efetivamente renderizada, com folga de dois pixels. Mudanças de largura, altura
+ou fonte da legenda disparam nova divisão, inclusive quando o painel de controles
+reduz a largura disponível.
+
+Regressão verifica todos os trechos de um texto longo, e não somente o primeiro,
+medindo largura e altura renderizadas em 640×480, 640×960 e 1920×1080. Também
+verifica fonte de 32 px e título oculto em Full HD. Testes específicos locais
+aprovados; captura da segunda frase inspecionada visualmente.
+
+No 169, CTest aprovado (3/3), atualização instalada no serviço de totem, que
+permanece ativo e habilitado; modo ambiente permanece inativo. Saúde confirmou
+35 frames em `READY_LOCAL` e recebimento por HTTPS. Modo ambiente local também
+atualizado; hashes compilados/instalados conferidos nos dois PCs. Versões
+anteriores preservadas como `elo-client.before-caption-32`. ARM64 recompilado;
+instalação no totem Pi físico continua pendente de acesso.
+
 ## Ampliação da imagem e da legenda
 
 Após avaliação visual do usuário, a legenda passou a usar 40 px em tela Full HD,

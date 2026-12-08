@@ -544,8 +544,9 @@ class UiTest : public QObject {
     QTRY_VERIFY_WITH_TIMEOUT(body->property("text").toString() != firstPhrase, 3500);
     QCOMPARE(scroll->property("contentY").toReal(), 0.0);
     QCOMPARE(image->mapRectToScene(image->boundingRect()), imageRect);
-    QCOMPARE(body->property("font").value<QFont>().pixelSize(), 40);
+    QCOMPARE(body->property("font").value<QFont>().pixelSize(), 32);
     QVERIFY(image->height() >= window->height() * 0.8);
+    QVERIFY(!window->findChild<QQuickItem*>("pageTitle")->isVisible());
     auto* panel = window->findChild<QQuickItem*>("desktopPanel");
     QVERIFY(panel && panel->isVisible());
     QVERIFY(body->mapRectToScene(body->boundingRect()).right() <=
@@ -600,6 +601,16 @@ class UiTest : public QObject {
       const auto phrases = viewport->property("phrases").value<QJSValue>().toVariant().toStringList();
       QVERIFY(phrases.size() > 1);
       QCOMPARE(phrases.join(" "), model.body().simplified());
+      model.setPlaybackAllowed(false);
+      for (int i = 0; i < phrases.size(); ++i) {
+        viewport->setProperty("phraseIndex", i);
+        QCOMPARE(body->property("text").toString(), phrases[i]);
+        QVERIFY(QMetaObject::invokeMethod(body, "forceLayout"));
+        QVERIFY(body->property("contentHeight").toReal() <= body->height());
+        QVERIFY(body->property("contentWidth").toReal() <= body->width());
+      }
+      viewport->setProperty("phraseIndex", 0);
+      model.setPlaybackAllowed(true);
       QVERIFY(body->property("contentHeight").toReal() <= body->height());
       const auto imageRect = image->mapRectToScene(image->boundingRect());
       QVERIFY(viewport->mapRectToScene(viewport->boundingRect()).contains(imageRect));

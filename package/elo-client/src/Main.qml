@@ -256,9 +256,10 @@ Window {
             anchors.margins: window.showcase ? 8 : window.width < 800 ? 12 : 16
             readonly property bool hasVisual: pageImage.visible || mediaPlayer.visible
             readonly property bool captions: clientModel.autoplay
-            readonly property real captionFontSize: Math.min(40, Math.max(24, window.height / 24))
+            readonly property real captionFontSize: Math.min(32, Math.max(24, window.height / 30))
             readonly property real titleFontSize: Math.round(captionFontSize * 0.7)
-            readonly property real captionReserve: captionFontSize * 1.6 + titleFontSize * 1.5 + 4
+            readonly property real captionReserve: captions && hasVisual ? captionFontSize * 3.2 + 8
+                : captionFontSize * 1.6 + titleFontSize * 1.5 + 4
                 + (captions ? 0 : 24)
             readonly property real visualHeight: hasVisual ? Math.max(0, height - captionReserve - 10) : 0
             property var phrases: []
@@ -283,7 +284,8 @@ Window {
                     for (var j = 0; j < words.length; ++j) {
                         var candidate = chunk ? chunk + " " + words[j] : words[j]
                         captionMeasure.text = candidate
-                        if (chunk && captionMeasure.implicitHeight > captionBody.height) {
+                        captionMeasure.forceLayout()
+                        if (chunk && captionMeasure.contentHeight > captionBody.height - 2) {
                             result.push(chunk)
                             chunk = words[j]
                         } else chunk = candidate
@@ -377,10 +379,11 @@ Window {
                     Text {
                         id: captionTitle
                         objectName: "pageTitle"
+                        visible: !window.showcase
                         textFormat: Text.PlainText
                         text: clientModel.title
                         width: parent.width
-                        height: presentation.captions ? Math.min(implicitHeight, experience.height * 0.3) : implicitHeight
+                        height: !visible ? 0 : presentation.captions ? Math.min(implicitHeight, experience.height * 0.3) : implicitHeight
                         fontSizeMode: Text.Fit
                         minimumPixelSize: 10
                         wrapMode: Text.Wrap
@@ -393,6 +396,9 @@ Window {
                     Text {
                         id: captionBody
                         objectName: "pageBody"
+                        onWidthChanged: Qt.callLater(presentation.rebuildCaptions)
+                        onHeightChanged: Qt.callLater(presentation.rebuildCaptions)
+                        onFontChanged: Qt.callLater(presentation.rebuildCaptions)
                         textFormat: Text.PlainText
                         text: presentation.captions ? (presentation.phrases[presentation.phraseIndex] || "") : clientModel.body
                         width: parent.width
