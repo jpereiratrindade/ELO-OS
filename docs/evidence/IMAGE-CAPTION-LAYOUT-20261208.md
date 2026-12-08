@@ -1,5 +1,34 @@
 # Imagem principal e legenda — 2026-12-08
 
+## Instalação no Pi 5 físico
+
+Pi encontrado no Wi-Fi em `10.163.4.221`, com chave SSH previamente conhecida,
+hostname `elo-os`, Buildroot 2026.08.1, ARM64 e Qt 6.11.2. Tela framebuffer
+1920×1080, RGB565. Relatos recentes do terminal e conexões HTTPS permitiram
+localizar o endereço atualizado; os endereços antigos estavam inacessíveis.
+
+Build compatível em `build/client-pi5-deployed`, sem visão e sem multimídia,
+conforme bibliotecas efetivamente presentes no aparelho. O candidato anterior
+com visão não foi instalado: `ldd` revelou dependências OpenCV ausentes.
+No build compatível, todas as bibliotecas foram resolvidas antes da substituição.
+
+Cliente atualizado em `/usr/bin/elo-client`, preservando conteúdo, credenciais,
+Wi-Fi e serviço de totem. Backup em
+`/usr/bin/elo-client.before-caption-update-20261208`. SHA-256 instalado:
+`5197749d5571533b6290e96b151c5e9ddf0e8c62394545439397e63ee243a42c`.
+
+Novo PID confirmou `READY_LOCAL`. Captura do framebuffer físico, convertida
+para `build/pi5-caption-physical.png`, foi inspecionada: imagem ampliada e inteira,
+legenda centralizada em cinza escuro, título de interface oculto e leitura por
+frases. Fonte de 32 px e fator de avanço `1.1` integram o mesmo QML dos PCs.
+Textos incorporados à própria imagem permanecem parte do arquivo publicado.
+
+Limitação ainda aberta: Pi não tem Qt Multimedia nem saída de áudio detectada.
+Publicação audiovisual atual do servidor retorna HTTP 409
+`content_capability_required`; cache anterior `elo-carbono-arvore` é preservado
+e continua apresentando. Isso não é falha de conectividade Wi-Fi. Áudio/vídeo,
+novas publicações audiovisuais e aceitação física do som continuam pendentes.
+
 ## Avanço das legendas 10% mais rápido
 
 A pedido do usuário, duração de cada trecho dividida por `1.1`, acelerando

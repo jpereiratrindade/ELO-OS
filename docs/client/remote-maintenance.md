@@ -37,6 +37,11 @@ para verificar mudança, sem desabilitar verificação de host no cliente SSH.
 
 ## Acessar a partir do PC
 
+Em 2026-12-08, Pi físico confirmado no Wi-Fi em **10.163.4.221**, hostname
+`elo-os`. Endereços históricos `10.163.4.249` e `10.163.80.128` não responderam.
+Chave SSH conhecida confirmou identidade. DHCP pode mudar o endereço; relatórios
+de apresentação armazenam identidade e horário, mas não o IP de origem.
+
 Obtenha IP do Pi na concessão DHCP do roteador. Primeiro ensaio pode usar cabo de
 rede para manter acesso administrativo independente do Wi-Fi de visitantes.
 
