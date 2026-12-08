@@ -275,29 +275,31 @@ Window {
         Column {
             id: contentColumn
             width: experience.width
-            spacing: 22
+            spacing: 10
             Text {
                 objectName: "pageCounter"
                 text: clientModel.pageCount > 0 ? clientModel.pageNumber + " / " + clientModel.pageCount : "Sem conteúdo local"
                 color: Theme.teal
                 font.family: window.uiFont
-                font.pixelSize: 18
+                font.pixelSize: 12
+                visible: !clientModel.autoplay
             }
-            Flow {
+            Column {
                 id: pageFlow
                 width: parent.width
-                spacing: 24
-                readonly property bool compact: window.width < 800
+                spacing: 12
+                readonly property bool hasVisual: pageImage.visible || mediaPlayer.visible
+                readonly property real visualHeight: Math.max(110, experience.height * 0.72)
                 Image {
                     id: pageImage
                     objectName: "pageImage"
                     visible: clientModel.imageSource.length > 0
                     source: clientModel.imageSource
                     onSourceChanged: experience.contentY = 0
-                    width: pageFlow.compact ? pageFlow.width : pageFlow.width * 0.42
-                    height: visible ? Math.max(110, Math.min(pageFlow.compact ? 240 : 420, experience.height - 50)) : 0
-                    sourceSize.width: 1280
-                    sourceSize.height: 720
+                    width: pageFlow.width
+                    height: visible ? pageFlow.visualHeight : 0
+                    sourceSize.width: Math.ceil(width * Screen.devicePixelRatio)
+                    sourceSize.height: Math.ceil(height * Screen.devicePixelRatio)
                     fillMode: Image.PreserveAspectFit
                     cache: false
                     asynchronous: false
@@ -313,13 +315,13 @@ Window {
                     kind: clientModel.mediaKind
                     source: clientModel.mediaSource
                     active: clientModel.playbackAllowed
-                    width: pageFlow.compact ? pageFlow.width : pageFlow.width * 0.42
-                    height: visible ? Math.max(110, Math.min(pageFlow.compact ? 240 : 420, experience.height - 50)) : 0
+                    width: pageFlow.width
+                    height: visible ? pageFlow.visualHeight : 0
                     visible: clientModel.mediaKind === "video" && clientModel.mediaSource.length > 0
                 }
                 Column {
-                    width: (!pageImage.visible && !mediaPlayer.visible) || pageFlow.compact ? pageFlow.width : pageFlow.width - (pageImage.visible ? pageImage.width : mediaPlayer.width) - pageFlow.spacing
-                    spacing: 16
+                    width: pageFlow.width
+                    spacing: pageFlow.hasVisual ? 6 : 16
                     Text {
                         objectName: "pageTitle"
                         textFormat: Text.PlainText
@@ -328,7 +330,7 @@ Window {
                         wrapMode: Text.WordWrap
                         color: Theme.navy
                         font.family: window.uiFont
-                        font.pixelSize: pageImage.visible ? 32 : window.width < 800 ? 30 : 42
+                        font.pixelSize: pageFlow.hasVisual ? (window.width < 800 ? 18 : 22) : window.width < 800 ? 30 : 42
                         font.bold: true
                     }
                     Text {
@@ -337,9 +339,9 @@ Window {
                         text: clientModel.body
                         width: parent.width
                         wrapMode: Text.WordWrap
-                        color: Theme.ink
+                        color: pageFlow.hasVisual ? Theme.muted : Theme.ink
                         font.family: window.uiFont
-                        font.pixelSize: window.width < 800 ? 19 : 21
+                        font.pixelSize: pageFlow.hasVisual ? (window.width < 800 ? 15 : 17) : window.width < 800 ? 19 : 21
                         lineHeight: 1.3
                     }
                     LocalButton {

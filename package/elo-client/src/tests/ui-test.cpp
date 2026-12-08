@@ -393,6 +393,19 @@ class UiTest : public QObject {
     QVERIFY(item && item->isVisible());
     QCOMPARE(item->property("status").toInt(), 1);
     QCOMPARE(model.imageAlt(), "Imagem de teste vermelha");
+    auto* caption = window->findChild<QQuickItem*>("pageTitle");
+    auto* viewport = window->findChild<QQuickItem*>("experienceScroll");
+    QVERIFY(caption && viewport);
+    for (const QSize size : {QSize(1024, 640), QSize(640, 960), QSize(1920, 1080)}) {
+      window->resize(size);
+      QTRY_VERIFY(qAbs(item->width() - viewport->width()) < 1);
+      QTRY_VERIFY(item->height() >= viewport->height() * 0.70);
+      QTRY_VERIFY(caption->mapToScene(QPointF()).y() >=
+                  item->mapToScene(QPointF(0, item->height())).y());
+      QVERIFY(caption->property("font").value<QFont>().pixelSize() <= 22);
+    }
+    window->resize(1024, 640);
+    QTest::qWait(100);
     QTRY_VERIFY(!receipts.empty());
     QCOMPARE(receipts.last()[0].toByteArray(), model.contentDigest());
     const auto pixel = item->mapToScene(QPointF(item->width()/2, item->height()/2)).toPoint();
