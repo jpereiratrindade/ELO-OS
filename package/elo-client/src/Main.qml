@@ -261,7 +261,9 @@ Window {
             readonly property real captionReserve: captions && hasVisual ? captionFontSize * 3.2 + 8
                 : captionFontSize * 1.6 + titleFontSize * 1.5 + 4
                 + (captions ? 0 : 24)
-            readonly property real visualHeight: hasVisual ? Math.max(0, height - captionReserve - 10) : 0
+            readonly property real controlsReserve: window.showcase && desktopPanel.visible && window.width < 1000
+                ? desktopPanel.height + 12 : 0
+            readonly property real visualHeight: hasVisual ? Math.max(0, height - captionReserve - controlsReserve - 10) : 0
             property var phrases: []
             property int phraseIndex: 0
             property int longestPhraseWords: 0
@@ -358,6 +360,7 @@ Window {
                 anchors.top: parent.top
                 anchors.topMargin: presentation.hasVisual ? presentation.visualHeight + 10 : 0
                 anchors.bottom: parent.bottom
+                anchors.bottomMargin: presentation.controlsReserve
                 clip: true
                 interactive: !presentation.captions
                 contentWidth: width
@@ -366,7 +369,9 @@ Window {
                 boundsBehavior: Flickable.StopAtBounds
                 Column {
                     id: contentColumn
-                    width: Math.max(1, experience.width - (window.showcase && desktopPanel.visible ? desktopPanel.width + 12 : 0))
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    width: Math.max(1, experience.width - (window.showcase && desktopPanel.visible && window.width >= 1000
+                        ? 2 * (desktopPanel.width + 12) : 0))
                     spacing: presentation.hasVisual ? 4 : 12
                     Text {
                         objectName: "pageCounter"
@@ -404,7 +409,7 @@ Window {
                         width: parent.width
                         height: presentation.captions ? Math.max(1, experience.height - captionTitle.height - contentColumn.spacing) : implicitHeight
                         wrapMode: Text.Wrap
-                        color: presentation.hasVisual ? Theme.muted : Theme.ink
+                        color: presentation.hasVisual ? "#334155" : Theme.ink
                         font.family: window.uiFont
                         font.pixelSize: presentation.hasVisual ? presentation.captionFontSize : window.width < 800 ? 19 : 21
                         lineHeight: 1.2

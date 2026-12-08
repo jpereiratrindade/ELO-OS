@@ -1,5 +1,26 @@
 # Imagem principal e legenda — 2026-12-08
 
+## Centralização e contraste da legenda
+
+Legenda centralizada no eixo da imagem, com reserva simétrica nas laterais
+quando os controles ocupam o canto direito. Antes, a reserva existia somente
+à direita e deslocava o centro da legenda para a esquerda.
+
+Cor alterada de `#64788a` para `#334155`, cinza escuro sobre branco, mantendo
+32 px e peso regular. Objetivo: leitura mais nítida sem usar preto puro ou negrito.
+Em janelas menores que 1000 px, controles recebem reserva vertical, evitando
+estreitar excessivamente o texto ou sobrepor legenda e botões.
+
+Regressões verificam centro da legenda alinhado ao da imagem, cor aplicada,
+ausência de sobreposição aos controles em Full HD e em 640×480, e ajuste de
+todos os trechos de legendas longas às dimensões disponíveis.
+
+Testes específicos aprovados localmente e no 169; captura Full HD inspecionada.
+ARM64 recompilado. Atualização instalada nos dois PCs, preservando o modo totem
+ativo/habilitado no 169 e o modo ambiente local. No 169, saúde confirmou 52 frames
+em `READY_LOCAL` e recebimento HTTPS. Hashes dos binários instalados conferidos;
+cópias anteriores preservadas como `elo-client.before-centered-captions`.
+
 ## Ajuste final: sem título e legenda de 32 px
 
 Título oculto na reprodução automática de imagem/vídeo, incluindo a publicação

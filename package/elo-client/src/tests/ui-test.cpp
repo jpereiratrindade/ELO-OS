@@ -552,8 +552,15 @@ class UiTest : public QObject {
     QVERIFY(body->mapRectToScene(body->boundingRect()).right() <=
             panel->mapRectToScene(panel->boundingRect()).left());
     QVERIFY(body->property("contentHeight").toReal() <= body->height());
+    QVERIFY(qAbs(body->mapRectToScene(body->boundingRect()).center().x() - imageRect.center().x()) < 1);
+    QCOMPARE(body->property("color").value<QColor>(), QColor("#334155"));
     const auto target = qEnvironmentVariable("ELO_CAPTION_SCREENSHOT");
     if (!target.isEmpty()) QVERIFY(window->grabWindow().save(target));
+    window->resize(640, 480);
+    QTRY_VERIFY(body->mapRectToScene(body->boundingRect()).bottom() <=
+                panel->mapRectToScene(panel->boundingRect()).top());
+    QTRY_VERIFY(qAbs(body->mapRectToScene(body->boundingRect()).center().x() -
+                        image->mapRectToScene(image->boundingRect()).center().x()) < 1);
     QTRY_COMPARE_WITH_TIMEOUT(model.pageNumber(), 2, 6000);
     QTRY_COMPARE_WITH_TIMEOUT(model.pageNumber(), 1, 6500);
   }
