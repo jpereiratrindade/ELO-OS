@@ -51,6 +51,8 @@ class ClientModel : public QObject {
   void setPlaybackAllowed(bool allowed);
   Q_INVOKABLE void resumePage(int page);
   Q_INVOKABLE void setMediaDuration(qint64 milliseconds);
+  Q_INVOKABLE void setCaptionDuration(qint64 milliseconds);
+  Q_INVOKABLE int exposureElapsed() const;
   int pageNumber() const { return client_.page_count() ? static_cast<int>(client_.index() + 1) : 0; }
   int pageCount() const { return static_cast<int>(client_.page_count()); }
   QString fixtureLabel() const;
@@ -94,4 +96,8 @@ class ClientModel : public QObject {
   int paused_exposure_ms_ = 0;
   qint64 media_duration_ms_ = 0;
   int target_exposure_ms_ = 0;
+  qint64 caption_duration_ms_ = 0;
+  QByteArray caption_page_;
+  int requiredExposure() const;
+  void extendExposure();
 };

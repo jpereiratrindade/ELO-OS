@@ -246,103 +246,156 @@ Window {
             radius: 13
             border.color: Theme.line
         }
-        Flickable {
-            id: experience
-            objectName: "experienceScroll"
-            property string currentPage: clientModel.exposureCycle + "|" + clientModel.pageNumber + "|" + clientModel.title + "|" + clientModel.body
-            onCurrentPageChanged: Qt.callLater(scheduleScroll)
+        Item {
+            id: presentation
+            objectName: "presentationViewport"
             anchors.fill: contentCard
-            anchors.margins: window.width < 800 ? 16 : 24
-            clip: true
-            contentWidth: width
-            contentHeight: contentColumn.implicitHeight
-            function scheduleScroll() {
-                autoScroll.stop()
-                contentY = 0
-                if (clientModel.autoplay && window.contentReady && contentHeight > height)
-                    autoScroll.start()
+            anchors.margins: window.width < 800 ? 12 : 16
+            readonly property bool hasVisual: pageImage.visible || mediaPlayer.visible
+            readonly property bool captions: clientModel.autoplay
+            readonly property real visualHeight: hasVisual ? height * 0.76 : 0
+            property var phrases: []
+            property int phraseIndex: 0
+            property int longestPhraseWords: 0
+            readonly property real phraseDuration: Math.max(2500, longestPhraseWords * 333,
+                Math.max(clientModel.exposureSeconds * 1000, mediaPlayer.duration) / Math.max(1, phrases.length))
+            onPhraseDurationChanged: Qt.callLater(syncCaptionDuration)
+            property string currentPage: clientModel.exposureCycle + "|" + clientModel.pageNumber + "|" + clientModel.title + "|" + clientModel.body
+            onCurrentPageChanged: Qt.callLater(rebuildCaptions)
+            onHasVisualChanged: Qt.callLater(rebuildCaptions)
+            onWidthChanged: Qt.callLater(rebuildCaptions)
+            onHeightChanged: Qt.callLater(rebuildCaptions)
+            function rebuildCaptions() {
+                phraseIndex = -1
+                var result = []
+                var sentences = clientModel.body.match(/[^\n]+?(?:[.!?]+(?=\s|$)|$)/gm) || []
+                // Preserve every word; split oversized sentences to fit the caption area.
+                for (var i = 0; i < sentences.length; ++i) {
+                    var words = sentences[i].trim().split(/\s+/)
+                    var chunk = ""
+                    for (var j = 0; j < words.length; ++j) {
+                        var candidate = chunk ? chunk + " " + words[j] : words[j]
+                        captionMeasure.text = candidate
+                        if (chunk && captionMeasure.implicitHeight > captionBody.height) {
+                            result.push(chunk)
+                            chunk = words[j]
+                        } else chunk = candidate
+                    }
+                    if (chunk) result.push(chunk)
+                }
+                phrases = result
+                var longest = 0
+                for (var k = 0; k < result.length; ++k)
+                    longest = Math.max(longest, result[k].split(/\s+/).length)
+                longestPhraseWords = longest
+                phraseIndex = 0
+                syncCaptionDuration()
+                experience.scheduleScroll()
             }
-            onContentHeightChanged: Qt.callLater(scheduleScroll)
-            NumberAnimation {
-                id: autoScroll
-                target: experience
-                property: "contentY"
-                from: 0
-                to: Math.max(0, experience.contentHeight - experience.height)
-                duration: Math.max(1000, (clientModel.exposureSeconds - 1) * 1000)
+            function syncCaptionDuration() {
+                clientModel.setCaptionDuration(captions ? phrases.length * phraseDuration : 0)
             }
-            boundsBehavior: Flickable.StopAtBounds
-        Column {
-            id: contentColumn
-            width: experience.width
-            spacing: 10
-            Text {
-                objectName: "pageCounter"
-                text: clientModel.pageCount > 0 ? clientModel.pageNumber + " / " + clientModel.pageCount : "Sem conteúdo local"
-                color: Theme.teal
-                font.family: window.uiFont
-                font.pixelSize: 12
-                visible: !clientModel.autoplay
+            Timer {
+                id: phraseTimer
+                interval: 100
+                repeat: true
+                running: presentation.captions && window.contentReady && clientModel.playbackAllowed
+                         && presentation.phraseIndex >= 0
+                         && presentation.phraseIndex + 1 < presentation.phrases.length
+                onTriggered: presentation.phraseIndex = Math.min(presentation.phrases.length - 1,
+                    Math.floor(clientModel.exposureElapsed() / presentation.phraseDuration))
             }
-            Column {
-                id: pageFlow
+            Image {
+                id: pageImage
+                objectName: "pageImage"
+                visible: clientModel.imageSource.length > 0
+                source: clientModel.imageSource
                 width: parent.width
-                spacing: 12
-                readonly property bool hasVisual: pageImage.visible || mediaPlayer.visible
-                readonly property real visualHeight: Math.max(110, experience.height * 0.72)
-                Image {
-                    id: pageImage
-                    objectName: "pageImage"
-                    visible: clientModel.imageSource.length > 0
-                    source: clientModel.imageSource
-                    onSourceChanged: experience.contentY = 0
-                    width: pageFlow.width
-                    height: visible ? pageFlow.visualHeight : 0
-                    sourceSize.width: Math.ceil(width * Screen.devicePixelRatio)
-                    sourceSize.height: Math.ceil(height * Screen.devicePixelRatio)
-                    fillMode: Image.PreserveAspectFit
-                    cache: false
-                    asynchronous: false
-                    Accessible.name: clientModel.imageAlt
-                }
-                MediaSurface {
-                    id: mediaPlayer
-                    muted: typeof ambientMode !== "undefined" && ambientMode
-                    objectName: "mediaPlayer"
-                    property string playbackKey: clientModel.exposureCycle + "|" + clientModel.pageNumber + "|" + clientModel.mediaSource
-                    onPlaybackKeyChanged: Qt.callLater(function() { mediaPlayer.restart() })
-                    onProgressChanged: clientModel.setMediaDuration(duration)
-                    kind: clientModel.mediaKind
-                    source: clientModel.mediaSource
-                    active: clientModel.playbackAllowed
-                    width: pageFlow.width
-                    height: visible ? pageFlow.visualHeight : 0
-                    visible: clientModel.mediaKind === "video" && clientModel.mediaSource.length > 0
-                }
+                height: presentation.visualHeight
+                sourceSize.width: Math.ceil(width * Screen.devicePixelRatio)
+                sourceSize.height: Math.ceil(height * Screen.devicePixelRatio)
+                fillMode: Image.PreserveAspectFit
+                cache: false
+                Accessible.name: clientModel.imageAlt
+            }
+            MediaSurface {
+                id: mediaPlayer
+                objectName: "mediaPlayer"
+                muted: typeof ambientMode !== "undefined" && ambientMode
+                property string playbackKey: clientModel.exposureCycle + "|" + clientModel.pageNumber + "|" + clientModel.mediaSource
+                onPlaybackKeyChanged: Qt.callLater(function() { mediaPlayer.restart() })
+                onProgressChanged: clientModel.setMediaDuration(duration)
+                kind: clientModel.mediaKind
+                source: clientModel.mediaSource
+                active: clientModel.playbackAllowed
+                width: parent.width
+                height: presentation.visualHeight
+                visible: clientModel.mediaKind === "video" && clientModel.mediaSource.length > 0
+            }
+            Text {
+                id: captionMeasure
+                visible: false
+                width: captionBody.width
+                textFormat: Text.PlainText
+                wrapMode: Text.Wrap
+                font: captionBody.font
+                lineHeight: captionBody.lineHeight
+            }
+            Flickable {
+                id: experience
+                objectName: "experienceScroll"
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.top: parent.top
+                anchors.topMargin: presentation.hasVisual ? presentation.visualHeight + 10 : 0
+                anchors.bottom: parent.bottom
+                clip: true
+                interactive: !presentation.captions
+                contentWidth: width
+                contentHeight: presentation.captions ? height : contentColumn.implicitHeight
+                function scheduleScroll() { contentY = 0 }
+                boundsBehavior: Flickable.StopAtBounds
                 Column {
-                    width: pageFlow.width
-                    spacing: pageFlow.hasVisual ? 6 : 16
+                    id: contentColumn
+                    width: experience.width
+                    spacing: presentation.hasVisual ? 4 : 12
                     Text {
+                        objectName: "pageCounter"
+                        visible: !clientModel.autoplay
+                        text: clientModel.pageCount > 0 ? clientModel.pageNumber + " / " + clientModel.pageCount : "Sem conteúdo local"
+                        color: Theme.teal
+                        font.family: window.uiFont
+                        font.pixelSize: 12
+                    }
+                    Text {
+                        id: captionTitle
                         objectName: "pageTitle"
                         textFormat: Text.PlainText
                         text: clientModel.title
                         width: parent.width
-                        wrapMode: Text.WordWrap
+                        height: presentation.captions ? Math.min(implicitHeight, experience.height * 0.3) : implicitHeight
+                        fontSizeMode: Text.Fit
+                        minimumPixelSize: 10
+                        wrapMode: Text.Wrap
                         color: Theme.navy
                         font.family: window.uiFont
-                        font.pixelSize: pageFlow.hasVisual ? (window.width < 800 ? 18 : 22) : window.width < 800 ? 30 : 42
+                        font.pixelSize: presentation.hasVisual ? 15 : window.width < 800 ? 30 : 42
                         font.bold: true
+                        horizontalAlignment: presentation.hasVisual ? Text.AlignHCenter : Text.AlignLeft
                     }
                     Text {
+                        id: captionBody
                         objectName: "pageBody"
                         textFormat: Text.PlainText
-                        text: clientModel.body
+                        text: presentation.captions ? (presentation.phrases[presentation.phraseIndex] || "") : clientModel.body
                         width: parent.width
-                        wrapMode: Text.WordWrap
-                        color: pageFlow.hasVisual ? Theme.muted : Theme.ink
+                        height: presentation.captions ? Math.max(1, experience.height - captionTitle.height - contentColumn.spacing) : implicitHeight
+                        wrapMode: Text.Wrap
+                        color: presentation.hasVisual ? Theme.muted : Theme.ink
                         font.family: window.uiFont
-                        font.pixelSize: pageFlow.hasVisual ? (window.width < 800 ? 15 : 17) : window.width < 800 ? 19 : 21
-                        lineHeight: 1.3
+                        font.pixelSize: presentation.hasVisual ? 13 : window.width < 800 ? 19 : 21
+                        lineHeight: 1.2
+                        horizontalAlignment: presentation.hasVisual ? Text.AlignHCenter : Text.AlignLeft
                     }
                     LocalButton {
                         objectName: "revealButton"
@@ -354,7 +407,6 @@ Window {
                     }
                 }
             }
-        }
         }
         Rectangle {
             anchors.right: contentCard.right

@@ -101,7 +101,7 @@ void ClientModel::confirmPresented(const QByteArray& digest) {
   // Start exposure only after this page's decoded pixels reached a rendered frame.
   if (autoplay() && timed_page_ != pageKey()) {
     timed_page_ = pageKey();
-    paused_exposure_ms_ = int(qMax<qint64>(exposureSeconds() * 1000, mediaSource().isEmpty() ? 0 : media_duration_ms_));
+    paused_exposure_ms_ = requiredExposure();
     target_exposure_ms_ = paused_exposure_ms_;
     if (playback_allowed_) exposure_timer_.start(paused_exposure_ms_);
   }
@@ -141,10 +141,28 @@ void ClientModel::resumePage(int page) {
   emit changed();
 }
 
+int ClientModel::requiredExposure() const {
+  return int(qMax<qint64>(exposureSeconds() * 1000,
+      qMax(mediaSource().isEmpty() ? 0 : media_duration_ms_,
+           caption_page_ == pageKey() ? caption_duration_ms_ : 0)));
+}
+int ClientModel::exposureElapsed() const {
+  if (timed_page_ != pageKey()) return 0;
+  const int remaining = exposure_timer_.isActive() ? exposure_timer_.remainingTime() : paused_exposure_ms_;
+  return qMax(0, target_exposure_ms_ - qMax(0, remaining));
+}
+void ClientModel::setCaptionDuration(qint64 milliseconds) {
+  caption_page_ = pageKey();
+  caption_duration_ms_ = qBound<qint64>(qint64(0), milliseconds, qint64(86400000));
+  extendExposure();
+}
 void ClientModel::setMediaDuration(qint64 milliseconds) {
   media_duration_ms_ = qBound<qint64>(qint64(0), milliseconds, qint64(86400000));
-  if (!autoplay() || timed_page_.isEmpty() || mediaSource().isEmpty()) return;
-  const int required = int(qMax<qint64>(exposureSeconds() * 1000, media_duration_ms_));
+  extendExposure();
+}
+void ClientModel::extendExposure() {
+  if (!autoplay() || timed_page_.isEmpty()) return;
+  const int required = requiredExposure();
   if (required <= target_exposure_ms_) return;
   const int remaining = exposure_timer_.isActive() ? exposure_timer_.remainingTime() : paused_exposure_ms_;
   paused_exposure_ms_ = qMax(0, remaining) + required - target_exposure_ms_;

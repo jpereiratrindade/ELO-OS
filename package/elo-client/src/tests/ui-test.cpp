@@ -394,7 +394,7 @@ class UiTest : public QObject {
     QCOMPARE(item->property("status").toInt(), 1);
     QCOMPARE(model.imageAlt(), "Imagem de teste vermelha");
     auto* caption = window->findChild<QQuickItem*>("pageTitle");
-    auto* viewport = window->findChild<QQuickItem*>("experienceScroll");
+    auto* viewport = window->findChild<QQuickItem*>("presentationViewport");
     QVERIFY(caption && viewport);
     for (const QSize size : {QSize(1024, 640), QSize(640, 960), QSize(1920, 1080)}) {
       window->resize(size);
@@ -495,15 +495,22 @@ class UiTest : public QObject {
     QTest::keyClick(window, Qt::Key_Return);
     QTRY_VERIFY(!model.canReveal());
   }
-  void automaticPresentationHidesControlsAndScrolls() {
+  void automaticPresentationHidesControlsAndChangesPhrases() {
     struct Catalog : elo::ContentCatalog {
       elo::LoadResult load() override {
         auto fixture = elo::local_fixture();
         fixture.version = "4"; fixture.exposure_seconds = 5;
         fixture.content_hash = std::string(64, 'c');
         fixture.pages.resize(2);
-        fixture.pages[0].body.clear();
-        for (int i = 0; i < 170; ++i) fixture.pages[0].body += "Texto longo para ler. ";
+        fixture.pages[0].body = "Primeira frase para ler. Segunda frase para ler.";
+        QImage image(800, 450, QImage::Format_RGB32);
+        image.fill(QColor("#ea2739"));
+        QByteArray raw;
+        QBuffer buffer(&raw); buffer.open(QIODevice::WriteOnly); image.save(&buffer, "PNG");
+        fixture.pages[0].image_source = "data:image/png;base64," + raw.toBase64().toStdString();
+        fixture.pages[0].image_hash = QCryptographicHash::hash(raw, QCryptographicHash::Sha256).toHex().toStdString();
+        fixture.pages[0].image_alt = "Imagem fixa";
+        fixture.pages[1].body = "Outra página.";
         return {elo::LoadStatus::loaded, fixture};
       }
     } catalog;
@@ -524,9 +531,76 @@ class UiTest : public QObject {
     auto* scroll = window->findChild<QQuickItem*>("experienceScroll");
     QVERIFY(next && scroll);
     QVERIFY(!next->isVisible());
-    QTRY_VERIFY_WITH_TIMEOUT(scroll->property("contentY").toReal() > 20, 2500);
+    auto* body = window->findChild<QQuickItem*>("pageBody");
+    QVERIFY(body);
+    auto* image = window->findChild<QQuickItem*>("pageImage");
+    QVERIFY(image && image->isVisible());
+    const auto imageRect = image->mapRectToScene(image->boundingRect());
+    const auto firstPhrase = body->property("text").toString();
+    QVERIFY(!firstPhrase.isEmpty());
+    QTRY_VERIFY_WITH_TIMEOUT(body->property("text").toString() != firstPhrase, 3500);
+    QCOMPARE(scroll->property("contentY").toReal(), 0.0);
+    QCOMPARE(image->mapRectToScene(image->boundingRect()), imageRect);
+    QVERIFY(body->property("font").value<QFont>().pixelSize() <= 13);
+    QVERIFY(body->property("contentHeight").toReal() <= body->height());
+    const auto target = qEnvironmentVariable("ELO_CAPTION_SCREENSHOT");
+    if (!target.isEmpty()) QVERIFY(window->grabWindow().save(target));
     QTRY_COMPARE_WITH_TIMEOUT(model.pageNumber(), 2, 6000);
     QTRY_COMPARE_WITH_TIMEOUT(model.pageNumber(), 1, 6500);
+  }
+  void longCaptionsFitAndKeepImageFixed() {
+    struct Catalog : elo::ContentCatalog {
+      elo::LoadResult load() override {
+        auto fixture = elo::local_fixture();
+        fixture.version = "4"; fixture.exposure_seconds = 5;
+        fixture.content_hash = std::string(64, 'd');
+        fixture.pages.resize(2);
+        fixture.pages[0].body.clear();
+        for (int i = 0; i < 490; ++i) fixture.pages[0].body += "palavra ";
+        fixture.pages[0].body += "final.\nSem ponto final\nValor 3.000 permanece.";
+        QImage image(400, 800, QImage::Format_RGB32);
+        image.fill(Qt::red);
+        QByteArray raw;
+        QBuffer buffer(&raw); buffer.open(QIODevice::WriteOnly); image.save(&buffer, "PNG");
+        fixture.pages[0].image_source = "data:image/png;base64," + raw.toBase64().toStdString();
+        fixture.pages[0].image_hash = QCryptographicHash::hash(raw, QCryptographicHash::Sha256).toHex().toStdString();
+        fixture.pages[0].image_alt = "Imagem fixa";
+        return {elo::LoadStatus::loaded, fixture};
+      }
+    } catalog;
+    ClientModel model(nullptr, &catalog);
+    QQmlApplicationEngine engine;
+    engine.rootContext()->setContextProperty("clientModel", &model);
+    engine.load(QUrl("qrc:/Main.qml"));
+    QVERIFY(!engine.rootObjects().isEmpty());
+    auto* window = qobject_cast<QQuickWindow*>(engine.rootObjects().first());
+    struct Network : elo::NetworkStatus { bool available() const override { return false; } } network;
+    BootClock clock;
+    QtRuntime runtime(*window, model, clock, network);
+    runtime.start();
+    QTRY_COMPARE(model.state(), "READY_LOCAL");
+    auto* viewport = window->findChild<QQuickItem*>("presentationViewport");
+    auto* body = window->findChild<QQuickItem*>("pageBody");
+    auto* image = window->findChild<QQuickItem*>("pageImage");
+    QVERIFY(viewport && body && image);
+    for (const QSize size : {QSize(640, 480), QSize(640, 960), QSize(1920, 1080)}) {
+      window->resize(size);
+      QTest::qWait(100);
+      QVERIFY(!window->grabWindow().isNull()); // Flush the resized scene before measuring it.
+      QTest::qWait(100);
+      QTRY_VERIFY(qAbs(image->height() - viewport->height() * 0.76) < 0.01);
+      const auto phrases = viewport->property("phrases").value<QJSValue>().toVariant().toStringList();
+      QVERIFY(phrases.size() > 1);
+      QCOMPARE(phrases.join(" "), model.body().simplified());
+      QVERIFY(body->property("contentHeight").toReal() <= body->height());
+      const auto imageRect = image->mapRectToScene(image->boundingRect());
+      QVERIFY(viewport->mapRectToScene(viewport->boundingRect()).contains(imageRect));
+    }
+    const auto rect = image->mapRectToScene(image->boundingRect());
+    QTest::qWait(5200);
+    QCOMPARE(model.pageNumber(), 1); // Captions extend the five-second page duration.
+    QCOMPARE(image->mapRectToScene(image->boundingRect()), rect);
+    QVERIFY(body->property("contentHeight").toReal() <= body->height());
   }
   void automaticExposureStartsAfterFrameAndLoopsOffline() {
     struct Catalog : elo::ContentCatalog {

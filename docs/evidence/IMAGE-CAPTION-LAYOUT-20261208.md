@@ -1,5 +1,41 @@
 # Imagem principal e legenda — 2026-12-08
 
+## Correção: imagem fixa e frases menores
+
+A primeira versão abaixo ainda colocava a imagem dentro do bloco rolável, o que
+permitia que ela subisse e fosse recortada durante a apresentação. A correção
+separa imagem/vídeo da área de texto: mídia fica fixa, centralizada, com proporção
+preservada e 76% da área útil. A rolagem manual afeta somente o texto.
+
+Na reprodução automática, o corpo aparece por frase, sem rolagem. Texto junto
+à mídia usa 13 px; título usa 15 px. Frases longas são divididas pelo espaço
+real disponível, sem omitir palavras. Quebras de parágrafo são respeitadas;
+pontos dentro de números como `3.000` não separam frases.
+
+Tempo por trecho considera um mínimo de 2,5 segundos e cerca de três palavras
+por segundo. A exposição da página é ampliada para acomodar todas as frases;
+o relógio é o mesmo da apresentação, incluindo pausas de reprodução. Duração
+de áudio/vídeo continua sendo respeitada.
+
+Testes cobrem troca de frase sem movimento da imagem, texto menor, preservação
+do conteúdo ao dividir legendas, imagem vertical, tamanhos 640×480, 640×960 e
+1920×1080, e extensão da exposição para legendas longas. Capturas com imagem
+real e com a segunda frase foram inspecionadas. O teste aguarda a aplicação do
+layout após redimensionamento antes de comparar geometria no Qt 6.10.
+
+Validação da correção: CTest local aprovado (3/3). No 169, contratos de núcleo
+e mídia aprovados; suíte de interface aprovada após sincronizar o teste com o
+layout redimensionado. Regressão de legendas longas também passou isoladamente
+nos dois ambientes. Build ARM64 recompilado; execução no Pi físico segue pendente.
+
+Binários do modo ambiente atualizados nos dois PCs, com versões anteriores em
+`~/.local/share/elo-ambient/elo-client.before-static-captions`. Prévia gráfica
+no 169 confirmou `READY_LOCAL`, frames apresentados e conteúdo recebido por HTTPS.
+A prévia pausa o serviço ambiente e o reinicia ao sair, evitando apresentações
+simultâneas. Conferência visual presencial do monitor remoto continua pendente.
+
+## Primeira versão
+
 Layout compartilhado pelo totem e pelo modo ambiente passa a apresentar imagem
 ou vídeo em largura inteira, com altura de 72% da área de conteúdo. Proporção
 da imagem é preservada, sem corte. Título e corpo aparecem abaixo, menores;
