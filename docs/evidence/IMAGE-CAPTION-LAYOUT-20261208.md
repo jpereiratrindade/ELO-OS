@@ -1,5 +1,17 @@
 # Imagem principal e legenda — 2026-12-08
 
+## Avanço das legendas 10% mais rápido
+
+A pedido do usuário, duração de cada trecho dividida por `1.1`, acelerando
+o avanço das legendas em 10%. Áudio/vídeo mantêm sua velocidade e duração;
+o tempo mínimo de exposição da publicação continua respeitado. Este é um ajuste
+global de ritmo, sem alinhamento palavra a palavra com a narração.
+
+Regressão de reprodução automática aprovada nos dois PCs. Binários atualizados
+no totem 169 e no modo ambiente local; hashes conferidos, serviços ativos e
+22 frames em `READY_LOCAL` confirmados no 169. Versões anteriores preservadas
+como `elo-client.before-faster-captions`. ARM64 recompilado.
+
 ## Centralização e contraste da legenda
 
 Legenda centralizada no eixo da imagem, com reserva simétrica nas laterais

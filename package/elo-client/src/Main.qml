@@ -268,7 +268,7 @@ Window {
             property int phraseIndex: 0
             property int longestPhraseWords: 0
             readonly property real phraseDuration: Math.max(2500, longestPhraseWords * 333,
-                Math.max(clientModel.exposureSeconds * 1000, mediaPlayer.duration) / Math.max(1, phrases.length))
+                Math.max(clientModel.exposureSeconds * 1000, mediaPlayer.duration) / Math.max(1, phrases.length)) / 1.1
             onPhraseDurationChanged: Qt.callLater(syncCaptionDuration)
             property string currentPage: clientModel.exposureCycle + "|" + clientModel.pageNumber + "|" + clientModel.title + "|" + clientModel.body
             onCurrentPageChanged: Qt.callLater(rebuildCaptions)
