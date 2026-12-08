@@ -1,5 +1,30 @@
 # Imagem principal e legenda — 2026-12-08
 
+## Ampliação da imagem e da legenda
+
+Após avaliação visual do usuário, a legenda passou a usar 40 px em tela Full HD,
+adaptando-se entre 24 e 40 px conforme a altura da janela. Título junto à imagem
+usa 70% desse tamanho. A reserva para texto é calculada pela tipografia, liberando
+o restante da área para mídia fixa, inteira e centralizada.
+
+Durante apresentação automática com mídia visual, margens foram reduzidas e o
+cabeçalho e a frase adicional do rodapé foram retirados para recuperar espaço.
+Isso permite crescimento próximo de 30% nas dimensões de mídia 16:9 em Full HD,
+sem aplicar zoom que corte a imagem. O ganho varia com proporção, tela e presença
+de controles ou câmera. A legenda reserva espaço lateral para os controles do PC.
+Modo totem e ações de silenciar, reiniciar e encerrar permanecem disponíveis.
+
+Regressão em 1920×1080 verifica fonte de 40 px, altura da área de imagem superior
+a 80% da janela, controles visíveis e legenda sem sobreposição ao painel.
+Captura dessa configuração foi inspecionada visualmente.
+
+CTest aprovado nos dois PCs (3/3 em cada). Binário ARM64 também recompilado.
+Atualização aplicada ao modo ambiente local e ao serviço de totem do 169,
+com cópias anteriores preservadas como `elo-client.before-large-captions` nos
+respectivos diretórios de instalação. No 169, totem ativo e habilitado, modo
+ambiente inativo; saúde confirmou 53 frames em `READY_LOCAL` e recebimento HTTPS.
+Hashes dos binários compilados e instalados conferidos nos dois PCs.
+
 ## Correção: imagem fixa e frases menores
 
 A primeira versão abaixo ainda colocava a imagem dentro do bloco rolável, o que

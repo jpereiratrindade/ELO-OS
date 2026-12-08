@@ -14,6 +14,8 @@ Window {
     readonly property var perception: typeof perceptionModel === "undefined" ? null : perceptionModel
     readonly property string uiFont: Qt.fontFamilies().indexOf("Plus Jakarta Sans") >= 0
                                      ? "Plus Jakarta Sans" : "DejaVu Sans"
+    readonly property bool showcase: clientModel.autoplay &&
+        (clientModel.imageSource.length > 0 || clientModel.mediaKind === "video")
     title: "ELO — experiências"
     property bool contentReady: (!pageImage.visible || pageImage.status === Image.Ready) && mediaPlayer.ready
 
@@ -164,7 +166,7 @@ Window {
     Item {
         id: content
         anchors.fill: parent
-        anchors.margins: Math.max(12, Math.min(24, window.width * 0.02))
+        anchors.margins: window.showcase ? 8 : Math.max(12, Math.min(24, window.width * 0.02))
         focus: true
         Keys.onRightPressed: clientModel.next()
         Keys.onLeftPressed: clientModel.previous()
@@ -177,6 +179,7 @@ Window {
 
         Row {
             id: header
+            visible: !window.showcase
             spacing: 16
             Text { text: "ELO"; font.family: window.uiFont; color: Theme.navy; font.pixelSize: 27; font.bold: true }
             Text { text: "ELO/OS · experiências"; font.family: window.uiFont; color: Theme.muted; font.pixelSize: 17; anchors.verticalCenter: parent.verticalCenter }
@@ -239,7 +242,7 @@ Window {
             anchors.right: parent.right
             anchors.top: header.top
             anchors.topMargin: Math.max(cameraPreview.visible ? cameraPreview.height : 0,
-                                        header.height + perceptionStatus.implicitHeight + 4) + 8
+                                        header.visible ? header.height + perceptionStatus.implicitHeight + 4 : 0) + (window.showcase ? 4 : 8)
             anchors.bottom: actions.visible ? actions.top : mediaControls.visible ? mediaControls.top : footer.top
             anchors.bottomMargin: 8
             color: Theme.surface
@@ -250,10 +253,14 @@ Window {
             id: presentation
             objectName: "presentationViewport"
             anchors.fill: contentCard
-            anchors.margins: window.width < 800 ? 12 : 16
+            anchors.margins: window.showcase ? 8 : window.width < 800 ? 12 : 16
             readonly property bool hasVisual: pageImage.visible || mediaPlayer.visible
             readonly property bool captions: clientModel.autoplay
-            readonly property real visualHeight: hasVisual ? height * 0.76 : 0
+            readonly property real captionFontSize: Math.min(40, Math.max(24, window.height / 24))
+            readonly property real titleFontSize: Math.round(captionFontSize * 0.7)
+            readonly property real captionReserve: captionFontSize * 1.6 + titleFontSize * 1.5 + 4
+                + (captions ? 0 : 24)
+            readonly property real visualHeight: hasVisual ? Math.max(0, height - captionReserve - 10) : 0
             property var phrases: []
             property int phraseIndex: 0
             property int longestPhraseWords: 0
@@ -357,7 +364,7 @@ Window {
                 boundsBehavior: Flickable.StopAtBounds
                 Column {
                     id: contentColumn
-                    width: experience.width
+                    width: Math.max(1, experience.width - (window.showcase && desktopPanel.visible ? desktopPanel.width + 12 : 0))
                     spacing: presentation.hasVisual ? 4 : 12
                     Text {
                         objectName: "pageCounter"
@@ -379,7 +386,7 @@ Window {
                         wrapMode: Text.Wrap
                         color: Theme.navy
                         font.family: window.uiFont
-                        font.pixelSize: presentation.hasVisual ? 15 : window.width < 800 ? 30 : 42
+                        font.pixelSize: presentation.hasVisual ? presentation.titleFontSize : window.width < 800 ? 30 : 42
                         font.bold: true
                         horizontalAlignment: presentation.hasVisual ? Text.AlignHCenter : Text.AlignLeft
                     }
@@ -393,7 +400,7 @@ Window {
                         wrapMode: Text.Wrap
                         color: presentation.hasVisual ? Theme.muted : Theme.ink
                         font.family: window.uiFont
-                        font.pixelSize: presentation.hasVisual ? 13 : window.width < 800 ? 19 : 21
+                        font.pixelSize: presentation.hasVisual ? presentation.captionFontSize : window.width < 800 ? 19 : 21
                         lineHeight: 1.2
                         horizontalAlignment: presentation.hasVisual ? Text.AlignHCenter : Text.AlignLeft
                     }
@@ -436,6 +443,7 @@ Window {
         }
         Text {
             id: perceptionStatus
+            visible: !window.showcase || cameraPreview.visible
             anchors.top: header.bottom
             anchors.topMargin: 4
             width: parent.width - (cameraPreview.visible ? cameraPreview.width + 16 : 0)
@@ -501,7 +509,7 @@ Window {
             textFormat: Text.PlainText
             anchors.left: parent.left
             anchors.bottom: parent.bottom
-            text: (clientModel.autoplay ? "ELO · " + clientModel.pageNumber + " / " + clientModel.pageCount + " · " + clientModel.exposureSeconds + " s" : clientModel.state + " · " + clientModel.fixtureLabel + "\n" + clientModel.connectivity + (clientModel.contentUpdate.length > 0 ? "\n" + clientModel.contentUpdate : "") + "\nNo seu tempo. Sem conexão necessária.") + "\nSimples, leve. Sempre pronto. Sempre incompleto!"
+            text: (clientModel.autoplay ? "ELO · " + clientModel.pageNumber + " / " + clientModel.pageCount + " · " + clientModel.exposureSeconds + " s" : clientModel.state + " · " + clientModel.fixtureLabel + "\n" + clientModel.connectivity + (clientModel.contentUpdate.length > 0 ? "\n" + clientModel.contentUpdate : "") + "\nNo seu tempo. Sem conexão necessária.") + (window.showcase ? "" : "\nSimples, leve. Sempre pronto. Sempre incompleto!")
             color: Theme.muted
             font.family: window.uiFont
             font.pixelSize: 12

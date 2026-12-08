@@ -399,10 +399,10 @@ class UiTest : public QObject {
     for (const QSize size : {QSize(1024, 640), QSize(640, 960), QSize(1920, 1080)}) {
       window->resize(size);
       QTRY_VERIFY(qAbs(item->width() - viewport->width()) < 1);
-      QTRY_VERIFY(item->height() >= viewport->height() * 0.70);
+      QTRY_VERIFY(item->height() >= viewport->height() * 0.45);
       QTRY_VERIFY(caption->mapToScene(QPointF()).y() >=
                   item->mapToScene(QPointF(0, item->height())).y());
-      QVERIFY(caption->property("font").value<QFont>().pixelSize() <= 22);
+      QVERIFY(caption->property("font").value<QFont>().pixelSize() <= 28);
     }
     window->resize(1024, 640);
     QTest::qWait(100);
@@ -515,12 +515,15 @@ class UiTest : public QObject {
       }
     } catalog;
     ClientModel model(nullptr, &catalog);
+    AmbientSettingsStub controls;
     QQmlApplicationEngine engine;
     engine.rootContext()->setContextProperty("clientModel", &model);
+    engine.rootContext()->setContextProperty("desktopControls", &controls);
     engine.load(QUrl("qrc:/Main.qml"));
     QVERIFY(!engine.rootObjects().isEmpty());
     auto* window = qobject_cast<QQuickWindow*>(engine.rootObjects().first());
     QVERIFY(window);
+    window->resize(1920, 1080);
     struct Network : elo::NetworkStatus { bool available() const override { return false; } } network;
     BootClock clock;
     QtRuntime runtime(*window, model, clock, network);
@@ -541,7 +544,12 @@ class UiTest : public QObject {
     QTRY_VERIFY_WITH_TIMEOUT(body->property("text").toString() != firstPhrase, 3500);
     QCOMPARE(scroll->property("contentY").toReal(), 0.0);
     QCOMPARE(image->mapRectToScene(image->boundingRect()), imageRect);
-    QVERIFY(body->property("font").value<QFont>().pixelSize() <= 13);
+    QCOMPARE(body->property("font").value<QFont>().pixelSize(), 40);
+    QVERIFY(image->height() >= window->height() * 0.8);
+    auto* panel = window->findChild<QQuickItem*>("desktopPanel");
+    QVERIFY(panel && panel->isVisible());
+    QVERIFY(body->mapRectToScene(body->boundingRect()).right() <=
+            panel->mapRectToScene(panel->boundingRect()).left());
     QVERIFY(body->property("contentHeight").toReal() <= body->height());
     const auto target = qEnvironmentVariable("ELO_CAPTION_SCREENSHOT");
     if (!target.isEmpty()) QVERIFY(window->grabWindow().save(target));
@@ -588,7 +596,7 @@ class UiTest : public QObject {
       QTest::qWait(100);
       QVERIFY(!window->grabWindow().isNull()); // Flush the resized scene before measuring it.
       QTest::qWait(100);
-      QTRY_VERIFY(qAbs(image->height() - viewport->height() * 0.76) < 0.01);
+      QTRY_VERIFY(qAbs(image->height() - (viewport->height() - viewport->property("captionReserve").toReal() - 10)) < 0.01);
       const auto phrases = viewport->property("phrases").value<QJSValue>().toVariant().toStringList();
       QVERIFY(phrases.size() > 1);
       QCOMPARE(phrases.join(" "), model.body().simplified());
