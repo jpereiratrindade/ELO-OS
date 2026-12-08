@@ -34,6 +34,20 @@ no 169 confirmou `READY_LOCAL`, frames apresentados e conteúdo recebido por HTT
 A prévia pausa o serviço ambiente e o reinicia ao sair, evitando apresentações
 simultâneas. Conferência visual presencial do monitor remoto continua pendente.
 
+## Modo de operação corrigido no 169
+
+Após esclarecimento do usuário, o PC `10.163.80.169` voltou a operar como totem
+permanente. A instalação do modo ambiente nesse aparelho havia alterado
+indevidamente seu modo de uso. `elo-ambient.service` está desabilitado e parado;
+`elo-client.service` está habilitado e ativo, usando o binário com imagem fixa
+e legendas menores. O protetor deste PC de desenvolvimento permanece como estava.
+
+Processo do 169 confirmado com `--fullscreen`, sem `--ambient`, e ambiente
+`ELO_DESKTOP_CONTROLS=1`. Isso restaura os controles Reiniciar ELO, Encerrar ELO
+e Silenciar/Ativar som para conteúdo audiovisual. Saúde confirmou 135 frames em
+`READY_LOCAL`, com conteúdo recebido por HTTPS. Binário anterior do totem preservado
+em `~/.local/share/elo-terminal/bin/elo-client.before-static-captions`.
+
 ## Primeira versão
 
 Layout compartilhado pelo totem e pelo modo ambiente passa a apresentar imagem
